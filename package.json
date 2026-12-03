@@ -75,5 +75,8 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/djgragra/g-clock.git"
+  },
+  "overrides": {
+    "tar": "^8.1.1"
   }
 }
