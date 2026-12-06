@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { defaultsTalk, sanitizeTalk } from './talk.js';
+import { defaultsLights, sanitizeLights } from './lights.js';
 
 // Settings model, defaults and validation. Pure code (no Electron), so it can be unit tested.
 // Everything that comes from the renderer or from an imported JSON file goes through
@@ -90,6 +91,7 @@ export function defaults() {
     links: [],
     theme: 'dark', // dark | light | system
     talk: defaultsTalk(), // the MicTime timer inside G-Clock: off until switched on in Settings
+    lights: defaultsLights(), // studio lights driven by a gamepad button, MIDI or the MicTime level: off until switched on
     checkUpdates: true
   };
 }
@@ -218,6 +220,7 @@ const SANITIZERS = {
   checkUpdates: (v, cur) => bool(v, cur),
   theme: (v, cur) => oneOf(v, ['dark', 'light', 'system'], cur),
   talk: (v, cur) => (v && typeof v === 'object' ? sanitizeTalk(v, cur) : cur),
+  lights: (v, cur) => (v && typeof v === 'object' ? sanitizeLights(v, cur) : cur),
 
   logo: (v, cur) => {
     if (v === null) return null;

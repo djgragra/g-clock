@@ -49,6 +49,17 @@ In *Impostazioni → MicTime* (**spento per default**) accendi il timer dell'app
 - **Tempi limite e programmi**: un programma è un elenco di passi con un nome e un limite (per esempio Apertura 00:45, Notizie 01:00, Intervista 03:00); dopo ogni intervento il passo successivo si arma da solo; fino a 8 programmi di 40 passi; oppure un solo tempo limite senza programma. Le cifre sono grigie a zero, passano a un colore di avviso prima del limite (10 secondi per default), al rosso oltre il limite, e lampeggiano lentamente quando è superato di molto; con «riduci animazioni» si vede invece una cornice rossa fissa.
 - Finché è spento non si ascolta nulla: niente MIDI, niente tasto, niente microfono, e i permessi del sistema vengono rifiutati. Il livello audio richiede il permesso del microfono del sistema; l'audio non viene mai registrato, salvato né inviato.
 
+## Spie dello studio
+
+In *Impostazioni → Spie* (**spente di default**) attivi delle spie sulla Dashboard che seguono un segnale dello studio: ON AIR, Mic Live, linee telefoniche, un campanello. Ogni spia ha:
+
+- un **testo** e, se vuoi, un **testo da spenta** (per esempio "Welcome to Studio 1");
+- un'**icona** e un **colore**;
+- un segnale da **seguire**: il **tasto di un gamepad** (un'interfaccia USB "joystick buttons" appare come controller di gioco: premi *Scegli*, poi premi il tasto), una **nota o un controller MIDI** (premi *Scegli*, poi invia il messaggio), il **livello audio di MicTime** (serve MicTime attivo e il suo ingresso audio scelto), oppure niente, per un messaggio fisso;
+- *Contatto chiuso = spenta*, per un contatto normalmente chiuso.
+
+La spia è accesa finché il tasto è premuto. Il pulsante *Prova* mostra una spia accesa per un momento. Scegli la disposizione: **accanto al quadrante**, **sotto il quadrante**, oppure **solo spie** (senza quadrante, per un piccolo schermo sopra una porta); accanto al quadrante e solo spie prendono il posto di titoli e meteo. Puoi avere fino a 12 spie e scegli quanto resta luminosa una spia da spenta. Il sistema segnala un gamepad solo dopo che è stato premuto uno dei suoi tasti. Non si ascolta niente mentre le spie sono spente, e il MIDI è consentito dal sistema solo mentre sono accese. Le spie sono un aiuto per chi è in studio, non un segnale di sicurezza.
+
 ## I tuoi pulsanti e il tuo logo
 
 - **I tuoi pulsanti** aprono una pagina web nel browser (un link per un ospite remoto, una telecamera dello studio, il sito della radio…), ciascuno con una nota che spiega a cosa serve, più idee pronte per compilare il modulo (*Aggiungi*, *Apri* per provare).

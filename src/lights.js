@@ -1,0 +1,133 @@
+// Studio lights: settings, validation and the rule that turns an input into "on" or "off". Pure code (no Electron, no
+// browser), unit tested. A light has a label, an optional text shown while it is off ("Welcome to Studio 1"), an icon, a
+// colour and one source: a gamepad button (a USB "joystick buttons" interface shows up as a gamepad), a MIDI note or
+// controller, the MicTime audio level, or nothing (a fixed message). The whole feature is off until it is switched on
+// in Settings → Lights. Nothing here names a device: the user chooses what is plugged in.
+import { normalizeBinding, matches } from './trigger/midi.js';
+
+export const LIGHT_LIMITS = {
+  items: 12,
+  label: 24,
+  offLabel: 60,
+  dimPercent: [5, 60],
+  button: [0, 63],
+  padId: 200
+};
+export const LAYOUTS = ['beside', 'below', 'only'];
+export const SOURCE_TYPES = ['none', 'gamepad', 'midi', 'mic'];
+export const ICONS = ['none', 'dot', 'mic', 'phone', 'bell'];
+export const COLORS = ['red', 'green', 'amber', 'blue', 'white'];
+
+export function defaultsLights() {
+  return {
+    enabled: false, // an option: nothing is listened to and nothing is shown until it is switched on
+    layout: 'beside', // beside the dial | below the dial | only the lights (no dial: a small screen above a door)
+    dimPercent: 25, // how bright a light is while it is off, in percent of the "on" brightness
+    items: []
+  };
+}
+
+const bool = (v, fallback) => (typeof v === 'boolean' ? v : fallback);
+const oneOf = (v, list, fallback) => (list.includes(v) ? v : fallback);
+const clampInt = (v, [lo, hi], fallback) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
+};
+// eslint-disable-next-line no-control-regex
+const text = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
+
+export function normalizeSource(s) {
+  const type = oneOf(s?.type, SOURCE_TYPES, 'none');
+  if (type === 'gamepad') {
+    const button = Number(s.button);
+    if (!Number.isInteger(button) || button < LIGHT_LIMITS.button[0] || button > LIGHT_LIMITS.button[1]) return { type: 'none' };
+    return { type, pad: text(s.pad, LIGHT_LIMITS.padId), button }; // pad '' = any gamepad
+  }
+  if (type === 'midi') {
+    const binding = normalizeBinding(s.binding);
+    // a program change has no "off": only notes and controllers can drive a light
+    return binding && binding.type !== 'pc' ? { type, binding } : { type: 'none' };
+  }
+  return { type };
+}
+
+let counter = 0;
+const newId = () => `l${Date.now().toString(36)}${(counter++).toString(36)}`;
+
+export function sanitizeLights(input, cur = defaultsLights()) {
+  const i = input && typeof input === 'object' ? input : {};
+  const c = { ...defaultsLights(), ...(cur && typeof cur === 'object' ? cur : {}) };
+  const pick = (k) => (Object.hasOwn(i, k) ? i[k] : c[k]);
+  const rawItems = Array.isArray(pick('items')) ? pick('items').slice(0, LIGHT_LIMITS.items) : [];
+  const used = new Set();
+  const items = rawItems
+    .filter((x) => x && typeof x === 'object')
+    .map((x) => {
+      let id = /^[a-z0-9-]{1,40}$/i.test(String(x.id ?? '')) ? String(x.id) : newId();
+      while (used.has(id)) id = newId();
+      used.add(id);
+      return {
+        id,
+        label: text(x.label, LIGHT_LIMITS.label),
+        offLabel: text(x.offLabel, LIGHT_LIMITS.offLabel),
+        icon: oneOf(x.icon, ICONS, 'none'),
+        color: oneOf(x.color, COLORS, 'red'),
+        invert: bool(x.invert, false), // a contact that is closed while the light must be off
+        source: normalizeSource(x.source)
+      };
+    });
+  return {
+    enabled: bool(pick('enabled'), false),
+    layout: oneOf(pick('layout'), LAYOUTS, 'beside'),
+    dimPercent: clampInt(pick('dimPercent'), LIGHT_LIMITS.dimPercent, 25),
+    items
+  };
+}
+
+// ---- reading the inputs ------------------------------------------------------------------
+
+// Is the button down on any connected gamepad (or on the one named in the source)? `pads` is what the browser reports,
+// reduced to [{ id, buttons: [boolean] }].
+export function padButtonDown(pads, source) {
+  if (!source || source.type !== 'gamepad' || !Array.isArray(pads)) return false;
+  return pads.some((p) => p && (!source.pad || p.id === source.pad) && p.buttons?.[source.button] === true);
+}
+
+// Reduce what navigator.getGamepads() returns to plain data: ids and which buttons are pressed.
+export function snapshotPads(raw) {
+  return Array.from(raw || [])
+    .filter((p) => p && p.connected !== false)
+    .map((p) => ({ id: String(p.id || '').slice(0, LIGHT_LIMITS.padId), buttons: Array.from(p.buttons || [], (b) => !!(b && (b.pressed || b.value > 0.5))) }));
+}
+
+// The first button that went from up to down between two snapshots (for "press a button to choose it") -> { pad, button } or null.
+export function newlyPressed(before, after) {
+  for (const p of after || []) {
+    const old = (before || []).find((q) => q.id === p.id);
+    for (let b = 0; b < p.buttons.length && b <= LIGHT_LIMITS.button[1]; b++) {
+      if (p.buttons[b] && !old?.buttons?.[b]) return { pad: p.id, button: b };
+    }
+  }
+  return null;
+}
+
+export function describePad(source, any = 'any gamepad') {
+  return source?.type === 'gamepad' ? `${source.pad || any} · ${source.button + 1}` : '';
+}
+
+// Does this MIDI message drive this light? -> true (on), false (off) or null (not for this light).
+export function midiState(item, msg) {
+  const s = item?.source;
+  if (!s || s.type !== 'midi' || !msg || msg.type === 'pc' || !matches(s.binding, msg)) return null;
+  return !!msg.on;
+}
+
+// The final on/off of a light: its raw input state, turned round when the contact is inverted.
+// `raw` is what the source says right now (true = the contact is closed / the key is down / the mic is open).
+export const lightOn = (item, raw) => (item?.invert ? !raw : !!raw);
+
+// What a light shows: the label while it is on, the "off" text (if there is one) while it is off.
+export function lightText(item, on) {
+  if (on) return item.label;
+  return item.offLabel || item.label;
+}

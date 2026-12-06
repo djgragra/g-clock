@@ -9,7 +9,7 @@ import { TIP_URLS, REPO_LINKS } from '../src/schema.js';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'renderer');
 const ctx = vm.createContext({ document: { documentElement: {}, querySelectorAll: () => [] } });
 ctx.window = ctx; // in the browser `window` is the global object
-for (const f of ['i18n.js', 'i18n-talk.js']) vm.runInContext(fs.readFileSync(path.join(root, 'js', f), 'utf-8'), ctx);
+for (const f of ['i18n.js', 'i18n-talk.js', 'i18n-lights.js']) vm.runInContext(fs.readFileSync(path.join(root, 'js', f), 'utf-8'), ctx);
 const { DICT } = ctx.GC;
 
 test('every language has exactly the English keys', () => {
@@ -28,8 +28,8 @@ test('no empty texts', () => {
 
 test('every key used by the interface exists', () => {
   const used = new Set();
-  const prefix = /^(common|mode|settings|window|timer|break|news|wx|sec|general|breaks|cities|btn|data|upd|about|keys|ev|sched|bk|pill|new|dial|talk)\./;
-  const files = fs.readdirSync(path.join(root, 'js')).map((f) => path.join(root, 'js', f)).filter((f) => !/i18n(-talk)?\.js$/.test(f));
+  const prefix = /^(common|mode|settings|window|timer|break|news|wx|sec|general|breaks|cities|btn|data|upd|about|keys|ev|sched|bk|pill|new|dial|talk|lights)\./;
+  const files = fs.readdirSync(path.join(root, 'js')).map((f) => path.join(root, 'js', f)).filter((f) => !/i18n(-talk|-lights)?\.js$/.test(f));
   for (const f of [...files, path.join(root, 'index.html')]) {
     const src = fs.readFileSync(f, 'utf-8');
     for (const m of src.matchAll(/['"]([a-z]+(?:\.[A-Za-z0-9]+)+)['"]/g)) if (prefix.test(m[1])) used.add(m[1]);
@@ -37,7 +37,7 @@ test('every key used by the interface exists', () => {
   }
   // keys built at run time
   for (const s of ['ready', 'preroll', 'recording', 'ending', 'paused', 'over']) used.add('timer.state.' + s);
-  for (const s of ['general', 'breaks', 'events', 'timer', 'talk', 'news', 'weather', 'buttons', 'updates', 'backup', 'about']) used.add('sec.' + s);
+  for (const s of ['general', 'breaks', 'events', 'timer', 'talk', 'lights', 'news', 'weather', 'buttons', 'updates', 'backup', 'about']) used.add('sec.' + s);
   for (const s of ['guest', 'meet', 'jitsi', 'zoom', 'cam', 'site', 'chat', 'traffic']) used.add('btn.idea.' + s);
   for (const s of ['cam', 'site', 'chat', 'traffic']) used.add('btn.ideaLabel.' + s);
   // the talk timer builds some keys at run time
@@ -46,6 +46,10 @@ test('every key used by the interface exists', () => {
   for (const s of ['colTime', 'colType', 'colCh', 'colNum', 'colVal', 'colAction', 'colName', 'colState', 'colConn', 'unsupported', 'failed', 'denied']) used.add('talk.midi.' + s);
   for (const s of ['stOff', 'stStarting', 'stListening', 'stDenied', 'stUnavailable']) used.add('talk.audio.' + s);
   for (const s of ['normal', 'warn', 'over', 'idle']) used.add('talk.col.' + s);
+  for (const s of ['none', 'dot', 'mic', 'phone', 'bell']) used.add('lights.icon.' + s);
+  for (const s of ['red', 'green', 'amber', 'blue', 'white']) used.add('lights.color.' + s);
+  for (const s of ['none', 'gamepad', 'midi', 'mic']) used.add('lights.src.' + s);
+  for (const s of ['beside', 'below', 'only']) used.add('lights.layout.' + s);
   const wxGroups = fs.readFileSync(path.join(root, 'js', 'weather.js'), 'utf-8').match(/CODE_GROUP = \{([\s\S]*?)\};/)[1];
   for (const m of wxGroups.matchAll(/'([A-Za-z]+)'/g)) used.add('wx.' + m[1]);
   const missing = [...used].filter((k) => !(k in DICT.en));

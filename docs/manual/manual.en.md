@@ -49,6 +49,17 @@ In *Settings → MicTime* (**off by default**) you switch on the timer of the Mi
 - **Time limits and programs**: a program is a list of steps with a name and a limit (for example Opening 00:45, News 01:00, Interview 03:00); after every speech the next step is armed by itself; up to 8 programs of 40 steps; or a single time limit with no program. The figures are grey at zero, change to a warning colour before the limit (10 seconds by default), to red past it, and blink slowly when it is passed by a lot; with "reduce motion" a steady red frame is shown instead.
 - While it is off, nothing is listened to: no MIDI, no key, no microphone, and the system permissions are refused. The audio level needs the microphone permission of the system; the audio is never recorded, saved or sent.
 
+## Studio lights
+
+In *Settings → Lights* (**off by default**) you switch on lights on the Dashboard that follow a signal from the studio: ON AIR, Mic Live, phone lines, a door bell. Each light has:
+
+- a **text** and, if you want, a **text shown while it is off** (for example "Welcome to Studio 1");
+- an **icon** and a **colour**;
+- one signal to **follow**: a **gamepad button** (a USB "joystick buttons" interface shows up as a game controller: press *Choose*, then press the button), a **MIDI note or controller** (press *Choose*, then send the message), the **MicTime audio level** (needs MicTime on and its audio input chosen), or nothing, for a fixed message;
+- *Closed contact means off*, for a contact that is normally closed.
+
+The light is on while the button is down. The *Test* button shows a light on for a moment. Choose the layout: **beside the dial**, **below the dial**, or **lights only** (no dial, for a small screen above a door); beside the dial and lights only take the place of the headlines and the weather. You can have up to 12 lights, and you set how bright a light stays while it is off. The system reports a gamepad only after one of its buttons has been pressed. Nothing is listened to while the lights are off, and MIDI is allowed by the system only while they are on. Lights are an aid for the people in the studio, not a safety signal.
+
 ## Your buttons and your logo
 
 - **Your buttons** open a web page in your browser (a remote guest link, a studio camera, the station site…), each with a note that explains what it is for, plus ready-made ideas to fill the form (*Add*, *Open* to test).

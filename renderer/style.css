@@ -675,3 +675,33 @@ body.fullscreen .talk-ctl, body.fullscreen .talk-pills, body.fullscreen .talk-no
 :root[data-theme='light'] .update-banner { background: linear-gradient(90deg, rgba(37, 99, 235, 0.12), rgba(37, 99, 235, 0.05)); }
 :root[data-theme='light'] .select, :root[data-theme='light'] select { color-scheme: light; }
 :root[data-theme='light'] .ic { filter: invert(1) brightness(0.35); }
+
+/* ───── Studio lights (Settings → Lights) ───── */
+.lights-panel { display: grid; gap: 1.4vh 1vw; padding: 1.5vh 1.2vw; align-content: center; min-width: 0; min-height: 0; overflow: hidden; }
+.lights-panel[hidden] { display: none; }
+.lights-beside .lights-panel { border-left: 1px solid var(--bdr); background: var(--panel); grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); font-size: clamp(18px, 2.6vw, 60px); }
+.lights-only .lights-panel { grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); grid-auto-rows: 1fr; align-content: stretch; font-size: clamp(20px, 4.2vw, 90px); }
+.lights-below .lights-panel { width: 100%; grid-template-columns: repeat(auto-fit, minmax(8em, 1fr)); font-size: clamp(14px, 1.5vw, 28px); padding: 0.4vh 0; position: relative; z-index: 1; flex-shrink: 0; }
+.mode-rec .lights-panel { display: none; }
+
+/* with lights beside the dial or alone the main area is: dial + lights, or lights only (the headlines and weather step aside) */
+.lights-beside:not(.mode-rec) .main { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+.lights-only:not(.mode-rec) .main { grid-template-columns: minmax(0, 1fr); }
+.lights-beside:not(.mode-rec) .col-news, .lights-beside:not(.mode-rec) .col-info, .lights-beside:not(.mode-rec) .vdiv,
+.lights-only:not(.mode-rec) .col-news, .lights-only:not(.mode-rec) .col-info, .lights-only:not(.mode-rec) .vdiv,
+.lights-only:not(.mode-rec) .col-clock, .lights-beside .ticker, .lights-only .ticker, .lights-beside #feedPill, .lights-only #feedPill { display: none; }
+
+.light { --lt-c: var(--red); display: flex; align-items: center; justify-content: center; gap: 0.45em; min-width: 0; padding: 0.5em 0.7em; border: 2px solid var(--lt-c); border-radius: var(--radius); background: var(--lt-c); color: #fff; font-family: var(--fc); font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.05; text-align: center; transition: opacity 0.15s, background 0.15s; }
+.light.lt-green { --lt-c: #22c55e; }
+.light.lt-amber { --lt-c: #facc15; }
+.light.lt-blue { --lt-c: #3b82f6; }
+.light.lt-white { --lt-c: #e5ebf5; }
+.light.on.lt-amber, .light.on.lt-white { color: #10131c; }
+.light.off { background: transparent; color: var(--lt-c); opacity: var(--lt-dim, 0.25); }
+.light.off.lt-note { border-color: transparent; opacity: 1; text-transform: none; letter-spacing: 0.02em; }
+.light.empty .lt-text { display: none; }
+.lt-text { min-width: 0; overflow-wrap: anywhere; }
+.lt-icon { width: 1.15em; height: 1.15em; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-theme='light'] .light.off.lt-white { color: #5b6b86; }
+:root[data-theme='light'] .light.off.lt-amber { color: #a16207; }
+.light.lt-note .lt-icon { display: none; }
