@@ -1,6 +1,6 @@
 # Changelog
 
-## 26.12.1 — 2026-12-06
+## 26.12.1 — 2026-12-08
 
 - **Studio lights** (Settings → Lights, **off by default**): lights on the Dashboard that follow a signal from the studio, such as ON AIR, Mic Live, phone lines or a door bell. Each light has a text, an optional **text shown while it is off** (for example "Welcome to Studio 1"), an icon, a colour (nine to choose from, and optionally another colour while the light is off), and one thing to follow: a **button of a gamepad** or of a USB "joystick buttons" interface (Windows shows these as a game controller; press *Choose*, then the button, or type the button number), a **MIDI note or controller**, the **MicTime audio level**, or nothing (a fixed message). A contact that is closed while the light must be off can be inverted. Up to 12 lights; the brightness of a light that is off is yours to set, so the screen shows which lights exist.
 - **Three layouts**: beside the dial, below it, or **lights only** with no dial, for a small screen above a studio door. Beside the dial and lights only take the place of the headlines and the weather.
