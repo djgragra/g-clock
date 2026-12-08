@@ -19,6 +19,7 @@
     GC.weather.configure(s);
     GC.links.configure(s);
     GC.talk?.configure(s, payload);
+    GC.lights?.configure(s);
     paintBrand(s);
     document.body.classList.toggle('clock-only', !!s.clockOnly);
     paintMode(s.airMode);

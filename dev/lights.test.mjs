@@ -1,0 +1,146 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { defaults, sanitizeSettings, parseImport, buildExport } from '../src/schema.js';
+import {
+  defaultsLights, sanitizeLights, normalizeSource, padButtonDown, snapshotPads, newlyPressed, midiState, lightOn, lightText, describePad, samePadId, LIGHT_LIMITS, COLORS
+} from '../src/lights.js';
+
+const pads = [
+  { id: 'Pad A (fictitious)', buttons: [false, true, false] },
+  { id: 'Pad B (fictitious)', buttons: [true, false, false] }
+];
+
+test('the lights are off by default and the defaults survive their own validation', () => {
+  const d = defaultsLights();
+  assert.equal(d.enabled, false);
+  assert.deepEqual(d.items, []);
+  assert.deepEqual(sanitizeLights(d, d), d);
+  assert.deepEqual(defaults().lights, d);
+  const s = defaults();
+  assert.deepEqual(sanitizeSettings(s, s), s);
+});
+
+test('a light is cleaned: text, icon, colour and source are checked', () => {
+  const out = sanitizeLights({
+    enabled: true,
+    layout: 'sideways',
+    dimPercent: 500,
+    items: [
+      { id: 'a', label: '  ON\u0000 AIR  ', offLabel: 'x'.repeat(200), icon: 'rocket', color: 'neon', source: { type: 'gamepad', pad: 'P', button: 3 } },
+      'junk',
+      null,
+      { id: 'a', label: 'dup', source: { type: 'gamepad', button: 99 } }
+    ]
+  });
+  assert.equal(out.enabled, true);
+  assert.equal(out.layout, 'beside');
+  assert.equal(out.dimPercent, LIGHT_LIMITS.dimPercent[1]);
+  assert.equal(out.items.length, 2);
+  assert.equal(out.items[0].label, 'ON AIR');
+  assert.equal(out.items[0].offLabel.length, LIGHT_LIMITS.offLabel);
+  assert.equal(out.items[0].icon, 'none');
+  assert.equal(out.items[0].color, 'red');
+  assert.deepEqual(out.items[0].source, { type: 'gamepad', pad: 'P', button: 3 });
+  assert.notEqual(out.items[1].id, 'a'); // ids stay unique
+  assert.deepEqual(out.items[1].source, { type: 'none' }); // a button number out of range is not a source
+});
+
+test('at most 12 lights', () => {
+  const items = Array.from({ length: 30 }, (_, i) => ({ label: `L${i}` }));
+  assert.equal(sanitizeLights({ items }).items.length, LIGHT_LIMITS.items);
+});
+
+test('sources: gamepad, MIDI (notes and controllers only), the MicTime level, or nothing', () => {
+  assert.deepEqual(normalizeSource({ type: 'mic' }), { type: 'mic' });
+  assert.deepEqual(normalizeSource({ type: 'bogus' }), { type: 'none' });
+  assert.deepEqual(normalizeSource({ type: 'midi', binding: { type: 'note', channel: 1, number: 60 } }), { type: 'midi', binding: { type: 'note', channel: 1, number: 60 } });
+  assert.deepEqual(normalizeSource({ type: 'midi', binding: { type: 'pc', channel: 1, number: 3 } }), { type: 'none' }); // a program change has no "off"
+  assert.deepEqual(normalizeSource({ type: 'midi', binding: { type: 'note', channel: 1, number: 200 } }), { type: 'none' });
+  assert.deepEqual(normalizeSource({ type: 'gamepad', button: -1 }), { type: 'none' });
+  assert.deepEqual(normalizeSource({ type: 'gamepad', button: 0 }), { type: 'gamepad', pad: '', button: 0 });
+});
+
+test('gamepad: a button is read on any pad, or only on the pad that was chosen', () => {
+  assert.equal(padButtonDown(pads, { type: 'gamepad', pad: '', button: 1 }), true);
+  assert.equal(padButtonDown(pads, { type: 'gamepad', pad: '', button: 0 }), true);
+  assert.equal(padButtonDown(pads, { type: 'gamepad', pad: 'Pad A (fictitious)', button: 0 }), false);
+  assert.equal(padButtonDown(pads, { type: 'gamepad', pad: 'Pad B (fictitious)', button: 0 }), true);
+  assert.equal(padButtonDown(pads, { type: 'gamepad', pad: '', button: 2 }), false);
+  assert.equal(padButtonDown([], { type: 'gamepad', pad: '', button: 0 }), false);
+  assert.equal(padButtonDown(pads, { type: 'mic' }), false);
+});
+
+test('gamepad snapshots keep only ids and pressed buttons, and skip disconnected pads', () => {
+  const snap = snapshotPads([
+    null,
+    { id: 'Fake pad', connected: true, buttons: [{ pressed: true, value: 1 }, { pressed: false, value: 0 }, { pressed: false, value: 0.9 }] },
+    { id: 'Gone', connected: false, buttons: [{ pressed: true }] }
+  ]);
+  assert.deepEqual(snap, [{ id: 'Fake pad', buttons: [true, false, true] }]);
+  assert.deepEqual(snapshotPads(null), []);
+});
+
+test('"press a button to choose it" finds a button that went down, not one that was already down', () => {
+  const before = [{ id: 'P', buttons: [true, false, false] }];
+  assert.equal(newlyPressed(before, before), null);
+  assert.deepEqual(newlyPressed(before, [{ id: 'P', buttons: [true, false, true] }]), { pad: 'P', button: 2 });
+  assert.deepEqual(newlyPressed([], [{ id: 'Q', buttons: [false, true] }]), { pad: 'Q', button: 1 });
+  assert.equal(newlyPressed(null, null), null);
+});
+
+test('MIDI: a note on switches the light on, a note off or velocity 0 switches it off, other messages do nothing', () => {
+  const item = { source: { type: 'midi', binding: { type: 'note', channel: 0, number: 60 } } };
+  assert.equal(midiState(item, { type: 'note', channel: 3, number: 60, value: 100, on: true }), true);
+  assert.equal(midiState(item, { type: 'note', channel: 3, number: 60, value: 0, on: false }), false);
+  assert.equal(midiState(item, { type: 'note', channel: 3, number: 61, value: 100, on: true }), null);
+  assert.equal(midiState(item, { type: 'cc', channel: 3, number: 60, value: 100, on: true }), null);
+  const ch = { source: { type: 'midi', binding: { type: 'cc', channel: 2, number: 7 } } };
+  assert.equal(midiState(ch, { type: 'cc', channel: 1, number: 7, value: 99, on: true }), null);
+  assert.equal(midiState(ch, { type: 'cc', channel: 2, number: 7, value: 99, on: true }), true);
+  assert.equal(midiState({ source: { type: 'mic' } }, { type: 'note', channel: 1, number: 60, value: 1, on: true }), null);
+});
+
+test('an inverted contact turns the state round; the text follows the state', () => {
+  assert.equal(lightOn({ invert: false }, true), true);
+  assert.equal(lightOn({ invert: true }, true), false);
+  assert.equal(lightOn({ invert: true }, false), true);
+  const it = { label: 'ON AIR', offLabel: 'Welcome to Studio 1' };
+  assert.equal(lightText(it, true), 'ON AIR');
+  assert.equal(lightText(it, false), 'Welcome to Studio 1');
+  assert.equal(lightText({ label: 'MIC LIVE', offLabel: '' }, false), 'MIC LIVE');
+});
+
+test('lights go through export and import with the other settings', () => {
+  const s = sanitizeSettings({ lights: { enabled: true, layout: 'only', items: [{ id: 'x', label: 'MIC LIVE', icon: 'mic', color: 'red', source: { type: 'mic' } }] } });
+  const back = parseImport(JSON.parse(JSON.stringify(buildExport(s))));
+  assert.deepEqual(back.lights, s.lights);
+  assert.equal(back.lights.layout, 'only');
+});
+
+test('describePad names the button as people count them (from 1)', () => {
+  assert.equal(describePad({ type: 'gamepad', pad: '', button: 0 }, 'any'), 'any · 1');
+  assert.equal(describePad({ type: 'gamepad', pad: 'Fake pad', button: 4 }), 'Fake pad · 5');
+});
+
+test('a gamepad whose name has double spaces (as Windows reports some) still drives its light after the setting was saved', () => {
+  // the Windows product string keeps its spacing; a saved setting has it collapsed. They must still be the same pad.
+  const raw = [{ id: 'Generic   USB  Joystick   (Vendor: 0079 Product: 0006)', connected: true, buttons: [{ pressed: true, value: 1 }, { pressed: false, value: 0 }] }];
+  const live = snapshotPads(raw);
+  const saved = sanitizeLights({ items: [{ label: 'X', source: { type: 'gamepad', pad: live[0].id, button: 0 } }] }).items[0].source;
+  assert.equal(padButtonDown(live, saved), true);
+  assert.equal(padButtonDown(live, { ...saved, button: 1 }), false);
+  assert.equal(padButtonDown(live, { ...saved, pad: 'Another pad' }), false);
+  assert.equal(samePadId('A  B ', ' A B'), true);
+});
+
+test('nine colours, and an optional colour for the off state', () => {
+  const it = sanitizeLights({ items: [
+    { label: 'A', color: 'orange', offColor: 'green' },
+    { label: 'B', color: 'pink' },
+    { label: 'C', color: 'purple', offColor: 'neon' },
+    { label: 'D', color: 'cyan', offColor: 'white' }
+  ] }).items;
+  assert.deepEqual(it.map((x) => x.color), ['orange', 'pink', 'purple', 'cyan']);
+  assert.deepEqual(it.map((x) => x.offColor), ['green', '', '', 'white']); // '' = the same colour, dimmed
+  assert.equal(COLORS.length, 9);
+});

@@ -1,0 +1,221 @@
+// Studio lights (Settings → Lights): lights on the Dashboard that follow a gamepad button, a MIDI note or controller,
+// or the MicTime audio level. The rules (what is on, what a light shows) are in src/lights.js and unit tested; this
+// file reads the browser APIs (Gamepad, Web MIDI) and draws the tiles. Off until switched on in Settings.
+import { padButtonDown, snapshotPads, newlyPressed, midiState, lightOn, lightText } from '../../src/lights.js';
+import { parseMessage, learnBinding } from '../../src/trigger/index.js';
+
+const GC = window.GC;
+const { h, $ } = GC;
+
+const POLL_MS = 60;
+const TEST_MS = 2500;
+
+let cfg = null; // the "lights" part of the settings
+let timer = null;
+let pads = []; // [{ id, buttons: [boolean] }], read at every poll
+let tiles = new Map(); // light id -> { el, text, last }
+const midiRaw = new Map(); // light id -> boolean (the last MIDI message for that light)
+const testUntil = new Map(); // light id -> time (ms) until which the light is shown on, from the Test button
+let learn = null; // { kind: 'pad'|'midi', before, cb, timer }
+const midi = { access: null, error: '', inputs: [] };
+
+// ---- icons (drawn with the DOM: the page allows no inline markup) ----
+const NS = 'http://www.w3.org/2000/svg';
+const ICON_PATHS = {
+  mic: ['M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z', 'M5 11a7 7 0 0 0 14 0', 'M12 18v3', 'M9 21h6'],
+  phone: ['M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z'],
+  bell: ['M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z', 'M10 21h4'],
+  dot: []
+};
+function icon(name) {
+  if (!name || name === 'none') return null;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'lt-icon');
+  svg.setAttribute('aria-hidden', 'true');
+  if (name === 'dot') {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', '12');
+    c.setAttribute('cy', '12');
+    c.setAttribute('r', '6');
+    c.setAttribute('fill', 'currentColor');
+    svg.append(c);
+  } else {
+    for (const d of ICON_PATHS[name] || []) {
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', d);
+      svg.append(p);
+    }
+  }
+  return svg;
+}
+
+// ---- layout: beside the dial, below it, or the lights alone ----
+function place(layout) {
+  const panel = $('lightsPanel');
+  const clock = document.querySelector('.col-clock');
+  const bar = $('eventBar');
+  if (layout === 'below') {
+    if (panel.parentElement !== clock) clock.insertBefore(panel, bar);
+  } else if (panel.parentElement !== clock.parentElement) {
+    clock.after(panel);
+  }
+}
+
+function build() {
+  const panel = $('lightsPanel');
+  tiles = new Map();
+  panel.replaceChildren(...cfg.items.map((it) => {
+    const text = h('span', { class: 'lt-text' });
+    const el = h('div', { class: `light lt-${it.offColor || it.color} off`, role: 'status' }, icon(it.icon), text);
+    tiles.set(it.id, { el, text, last: null });
+    return el;
+  }));
+  panel.style.setProperty('--lt-dim', String(cfg.dimPercent / 100));
+  panel.className = `lights-panel lights-${cfg.layout}`;
+  paint(true);
+}
+
+function paint(force = false) {
+  for (const it of cfg.items) {
+    const tile = tiles.get(it.id);
+    if (!tile) continue;
+    const on = isOn(it);
+    if (!force && tile.last === on) continue;
+    tile.last = on;
+    GC.lightsSettings?.live(it.id, on); // the Settings page shows the same state, since it covers the lights
+    const shown = lightText(it, on);
+    tile.text.textContent = shown;
+    const note = !on && !!it.offLabel;
+    tile.el.className = `light lt-${on ? it.color : it.offColor || it.color} ${on ? 'on' : 'off'}${note ? ' lt-note' : ''}${shown ? '' : ' empty'}`;
+    tile.el.setAttribute('aria-label', `${it.label}: ${on ? GC.t('lights.state.on') : GC.t('lights.state.off')}`);
+  }
+}
+
+// Is the light on now? A test (from Settings) forces it on for a moment; otherwise the source decides.
+function isOn(it) {
+  if ((testUntil.get(it.id) || 0) > performance.now()) return true;
+  const s = it.source;
+  let raw = false;
+  if (s.type === 'gamepad') raw = padButtonDown(pads, s);
+  else if (s.type === 'midi') raw = midiRaw.get(it.id) === true;
+  else if (s.type === 'mic') raw = !!GC.talk?.signals?.audio?.open;
+  else return false; // no source: a fixed message, always shown as "off"
+  return lightOn(it, raw);
+}
+
+function poll() {
+  const before = pads;
+  pads = snapshotPads(navigator.getGamepads ? navigator.getGamepads() : []);
+  if (learn?.kind === 'pad') {
+    const hit = newlyPressed(learn.before ?? before, pads);
+    learn.before = pads;
+    if (hit) finishLearn(hit);
+  }
+  if (cfg?.enabled) paint();
+}
+
+// ---- Web MIDI (opened only when a light uses it, or while a button is being learned) ----
+async function startMidi() {
+  if (midi.access) return;
+  if (!navigator.requestMIDIAccess) { midi.error = 'unsupported'; return; }
+  try {
+    midi.access = await navigator.requestMIDIAccess({ sysex: false });
+    midi.error = '';
+    midi.access.onstatechange = attachMidi;
+    window.api.app.log('info', `lights: MIDI access granted, ${midi.access.inputs.size} input(s)`);
+  } catch (err) {
+    midi.error = err?.name === 'NotAllowedError' ? 'denied' : 'failed';
+    window.api.app.log('warn', `lights: MIDI access not available (${err?.name || 'error'})`);
+  }
+  attachMidi();
+}
+function attachMidi() {
+  if (!midi.access) return;
+  const all = [...midi.access.inputs.values()];
+  midi.inputs = all.map((i) => i.name || 'MIDI input');
+  for (const input of all) input.onmidimessage = onMidi;
+}
+const detachMidi = () => { if (midi.access) for (const input of midi.access.inputs.values()) input.onmidimessage = null; };
+const wantsMidi = () => !!cfg?.enabled && cfg.items.some((it) => it.source.type === 'midi');
+
+function onMidi(ev) {
+  const msg = parseMessage(ev.data);
+  if (!msg) return;
+  if (learn?.kind === 'midi') {
+    const b = learnBinding(msg);
+    if (b && b.type !== 'pc') finishLearn(b);
+    return;
+  }
+  if (!cfg?.enabled) return;
+  for (const it of cfg.items) {
+    const state = midiState(it, msg);
+    if (state !== null) midiRaw.set(it.id, state);
+  }
+  paint();
+}
+
+// ---- "press a button to choose it" ----
+function finishLearn(result) {
+  const done = learn;
+  cancelLearn();
+  done?.cb(result);
+}
+function cancelLearn() {
+  if (!learn) return;
+  clearTimeout(learn.timer);
+  learn = null;
+  if (!cfg?.enabled && timer) { clearInterval(timer); timer = null; }
+  GC.lightsSettings?.refresh();
+}
+function startLearn(kind, cb, ms = 15000) {
+  cancelLearn();
+  if (kind === 'midi' && !cfg?.enabled) { GC.lightsSettings?.refresh(); return; } // the system allows MIDI only while the lights are on
+  learn = { kind, cb, before: kind === 'pad' ? snapshotPads(navigator.getGamepads ? navigator.getGamepads() : []) : null, timer: setTimeout(cancelLearn, ms) };
+  if (kind === 'midi') { startMidi().then(attachMidi); }
+}
+
+// ---- apply the settings ----
+function configure(settings) {
+  cfg = settings.lights;
+  const body = document.body;
+  const on = !!cfg?.enabled;
+  for (const l of ['beside', 'below', 'only']) body.classList.toggle(`lights-${l}`, on && cfg.layout === l);
+  body.classList.toggle('lights-on', on);
+  const panel = $('lightsPanel');
+  panel.hidden = !on;
+  const alive = new Set(cfg.items.map((i) => i.id));
+  for (const id of [...midiRaw.keys()]) if (!alive.has(id)) midiRaw.delete(id);
+  if (on) {
+    place(cfg.layout);
+    build();
+    if (wantsMidi()) startMidi();
+    attachMidi();
+  }
+  if (!on && !learn) detachMidi(); // switched off: nothing is listened to
+  // the gamepads are read while the feature is on or while a button is being learned in Settings
+  if ((on || learn) && !timer) timer = setInterval(poll, POLL_MS);
+  if (!on && !learn && timer) { clearInterval(timer); timer = null; }
+}
+
+window.addEventListener('gamepadconnected', () => { if (cfg?.enabled) GC.lightsSettings?.refresh(); });
+window.addEventListener('gamepaddisconnected', () => { if (cfg?.enabled) GC.lightsSettings?.refresh(); });
+
+GC.lights = {
+  configure,
+  learnPad: (cb) => { startLearn('pad', cb); if (!timer) timer = setInterval(poll, POLL_MS); },
+  learnMidi: (cb) => startLearn('midi', cb),
+  cancelLearn,
+  isLearning: () => learn?.kind || '',
+  isOn: (id) => tiles.get(id)?.last === true,
+  test(id) {
+    testUntil.set(id, performance.now() + TEST_MS);
+    paint();
+    setTimeout(() => paint(), TEST_MS + 50);
+  },
+  status: () => ({ pads: snapshotPads(navigator.getGamepads ? navigator.getGamepads() : []).map((p) => p.id), midi: { error: midi.error, inputs: midi.inputs } }),
+  startMidi
+};
+
+// the settings may already be there when this module has loaded (modules run after the classic scripts)
+if (GC.state?.settings?.lights && $('lightsPanel')) configure(GC.state.settings);

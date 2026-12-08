@@ -49,6 +49,17 @@ En *Ajustes → MicTime* (**apagado por defecto**) enciendes el temporizador de 
 - **Tiempos límite y programas**: un programa es una lista de pasos con un nombre y un límite (por ejemplo Apertura 00:45, Noticias 01:00, Entrevista 03:00); tras cada intervención el paso siguiente se arma solo; hasta 8 programas de 40 pasos; o un solo tiempo límite sin programa. Las cifras son grises a cero, pasan a un color de aviso antes del límite (10 segundos por defecto), a rojo pasado el límite, y parpadean lentamente cuando se supera por mucho; con «reducir animaciones» se muestra en su lugar un marco rojo fijo.
 - Mientras está apagado no se escucha nada: ni MIDI, ni tecla, ni micrófono, y los permisos del sistema se rechazan. El nivel de audio necesita el permiso de micrófono del sistema; el audio no se graba, guarda ni envía nunca.
 
+## Indicadores del estudio
+
+En *Ajustes → Indicadores* (**apagados por defecto**) activas indicadores en el Dashboard que siguen una señal del estudio: ON AIR, Mic Live, líneas de teléfono, un timbre. Cada indicador tiene:
+
+- un **texto** y, si quieres, un **texto apagado** (por ejemplo "Welcome to Studio 1");
+- un **icono**, un **color** (nueve a elegir) y, si quieres, un **color apagado** (por ejemplo rojo con Mic Live encendido, verde apagado);
+- una señal que **seguir**: un **botón de un gamepad** (una interfaz USB de "joystick buttons" aparece como mando de juego: pulsa *Elegir* y luego el botón), una **nota o un controlador MIDI** (pulsa *Elegir* y luego envía el mensaje), el **nivel de audio de MicTime** (necesita MicTime activado y su entrada de audio elegida), o nada, para un mensaje fijo;
+- *Contacto cerrado = apagado*, para un contacto normalmente cerrado.
+
+El indicador está encendido mientras el botón está pulsado. El botón *Probar* muestra un indicador encendido un momento. Elige la disposición: **junto a la esfera**, **debajo de la esfera** o **solo indicadores** (sin esfera, para una pantalla pequeña sobre una puerta); junto a la esfera y solo indicadores ocupan el lugar de los titulares y del tiempo. Puedes tener hasta 12 indicadores y eliges cuánto brilla uno apagado. El sistema solo informa de un gamepad cuando se ha pulsado uno de sus botones. No se escucha nada mientras los indicadores están apagados, y el sistema permite MIDI solo mientras están encendidos. Los indicadores son una ayuda para quien está en el estudio, no una señal de seguridad.
+
 ## Tus botones y tu logo
 
 - **Tus botones** abren una página web en tu navegador (un enlace de invitado remoto, una cámara del estudio, la web de la emisora…), cada uno con una nota que explica para qué sirve, y además ideas ya preparadas para rellenar el formulario (*Añadir*, *Abrir* para probar).

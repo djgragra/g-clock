@@ -1,5 +1,16 @@
 # Changelog
 
+## 26.12.1 — 2026-12-08
+
+- **Studio lights** (Settings → Lights, **off by default**): lights on the Dashboard that follow a signal from the studio, such as ON AIR, Mic Live, phone lines or a door bell. Each light has a text, an optional **text shown while it is off** (for example "Welcome to Studio 1"), an icon, a colour (nine to choose from, and optionally another colour while the light is off), and one thing to follow: a **button of a gamepad** or of a USB "joystick buttons" interface (Windows shows these as a game controller; press *Choose*, then the button, or type the button number), a **MIDI note or controller**, the **MicTime audio level**, or nothing (a fixed message). A contact that is closed while the light must be off can be inverted. Up to 12 lights; the brightness of a light that is off is yours to set, so the screen shows which lights exist.
+- **Three layouts**: beside the dial, below it, or **lights only** with no dial, for a small screen above a studio door. Beside the dial and lights only take the place of the headlines and the weather.
+- A gamepad needs no system permission. MIDI is allowed only while the lights are on, and nothing is listened to while they are off.
+- The lights are part of the backup and of the settings export.
+- Light texts are shown exactly as you type them, in capitals or not.
+- The Settings page shows the live on / off state of each light, since it covers the lights while you test.
+- Thanks to Paul, who suggested the lights and described how his studio uses them.
+- Tests: 157 unit tests, plus an end-to-end run on the real app with a simulated gamepad and MIDI input (`dev/e2e-lights.mjs`). A real gamepad or interface was not tried.
+
 ## 26.10.6 — 2026-10-24
 
 - **Fix: macOS on Apple Silicon said the app was "damaged".** The Apple Silicon build had a signature that was no longer valid (macOS: "code has no resources but signature indicates they must be present"), and recent macOS versions refuse such an app instead of offering to open it. The app is now signed ad hoc during the build (no Apple account is needed) and the build checks the signature of the app inside each disk image. The first start still shows the usual "unidentified developer" notice: System Settings → Privacy & Security → Open Anyway. If you already downloaded an earlier version and it will not open, run in Terminal: `xattr -cr "/Applications/G-Clock.app" && codesign --force --deep -s - "/Applications/G-Clock.app"`.

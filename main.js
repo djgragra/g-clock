@@ -125,14 +125,18 @@ function createWindow() {
 }
 
 // Permissions: none, except for MicTime once the user switched it on in Settings: MIDI (note, controller and
-// program messages only) and, only to read a level, the audio input. No camera, no screen, no notifications.
+// program messages only) and, only to read a level, the audio input; and MIDI alone once the user switched the studio
+// lights on (a light can follow a MIDI note). No camera, no screen, no notifications. A gamepad needs no permission.
 function lockDownSession() {
   const ses = session.defaultSession;
   const ok = (perm, details) => {
-    if (!getSettings().talk.enabled) return false;
+    const settings = getSettings();
     // Electron asks for 'midiSysex' for every Web MIDI request, even one made with { sysex: false }.
     // The page never asks for system exclusive access and no code reads such messages.
-    if (perm === 'midi' || perm === 'midiSysex') return true;
+    const isMidi = perm === 'midi' || perm === 'midiSysex';
+    if (isMidi && settings.lights.enabled) return true;
+    if (!settings.talk.enabled) return false;
+    if (isMidi) return true;
     if (perm === 'media') return !details?.mediaTypes || details.mediaTypes.every((t) => t === 'audio');
     return false;
   };
