@@ -30,19 +30,29 @@ const textInput = (value, max, onchange, props = {}) => {
 };
 const btn = (label, onclick, extra = {}) => h('button', { class: 'btn small', type: 'button', text: label, onclick, ...extra });
 
+// A gamepad or MIDI source is only complete once a button or message has been chosen. Until then the choice lives here, in
+// the page, and the light keeps its saved source: the select shows what was picked and waits for the button.
+const pending = new Map(); // light id -> 'gamepad' | 'midi'
+
 // the source of one light
 function sourceControls(it) {
   const s = it.source;
-  const kind = s.type;
+  const kind = s.type === 'none' && pending.has(it.id) ? pending.get(it.id) : s.type;
   const picker = select(SOURCE_TYPES.map((x) => [x, t('lights.src.' + x)]), kind, (v) => {
     GC.lights.cancelLearn();
-    const source = v === 'gamepad' ? { type: 'none' } : { type: v }; // a gamepad or MIDI source needs a button first
-    saveItem(it.id, { source }, true).then(() => { if (v === 'gamepad') learnPad(it); else if (v === 'midi') learnMidi(it); });
+    if (v === 'gamepad' || v === 'midi') {
+      pending.set(it.id, v);
+      if (it.source.type !== 'none') saveItem(it.id, { source: { type: 'none' } }); // the old source stops driving the light
+      (v === 'gamepad' ? learnPad : learnMidi)(it);
+      return;
+    }
+    pending.delete(it.id);
+    saveItem(it.id, { source: { type: v } }, true);
   });
   const out = [row(t('lights.source'), picker)];
   if (kind === 'gamepad' || kind === 'midi') {
     const learning = GC.lights.isLearning();
-    const what = kind === 'gamepad' ? describePad(s, t('lights.pad.any')) : bindingLabel(s.binding, t('talk.midi.anyChannel'));
+    const what = s.type === 'none' ? t('lights.notChosen') : kind === 'gamepad' ? describePad(s, t('lights.pad.any')) : bindingLabel(s.binding, t('talk.midi.anyChannel'));
     out.push(row(t('lights.bound'), h('div', { class: 'inline-row' },
       h('span', { class: 'bind-val', text: what }),
       learning ? btn(t('lights.cancel'), () => { GC.lights.cancelLearn(); redraw(); }) : btn(t('lights.learn'), () => (kind === 'gamepad' ? learnPad(it) : learnMidi(it))),
@@ -64,11 +74,11 @@ function sourceControls(it) {
 }
 
 function learnPad(it) {
-  GC.lights.learnPad((r) => { saveItem(it.id, { source: { type: 'gamepad', pad: r.pad, button: r.button } }, true); });
+  GC.lights.learnPad((r) => { pending.delete(it.id); saveItem(it.id, { source: { type: 'gamepad', pad: r.pad, button: r.button } }, true); });
   redraw();
 }
 function learnMidi(it) {
-  GC.lights.learnMidi((b) => { saveItem(it.id, { source: { type: 'midi', binding: b } }, true); });
+  GC.lights.learnMidi((b) => { pending.delete(it.id); saveItem(it.id, { source: { type: 'midi', binding: b } }, true); });
   redraw();
 }
 
@@ -92,7 +102,7 @@ function lightCard(it, index) {
     ...sourceControls(it),
     h('div', { class: 'inline-row' },
       btn(t('lights.test'), () => GC.lights.test(it.id)),
-      btn(t('common.remove'), () => { GC.lights.cancelLearn(); save({ items: L().items.filter((x) => x.id !== it.id) }, true); })));
+      btn(t('common.remove'), () => { GC.lights.cancelLearn(); pending.delete(it.id); save({ items: L().items.filter((x) => x.id !== it.id) }, true); })));
 }
 
 function build() {

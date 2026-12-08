@@ -123,6 +123,18 @@ try {
   await sleep(500);
   check('the button number can be typed: light 1 now follows button 8', (await ev('JSON.stringify(GC.state.settings.lights.items[0].source)')).includes('"button":7'), await ev('JSON.stringify(GC.state.settings.lights.items[0].source)'));
 
+  // a new light: picking "A gamepad button" shows at once and waits for the button (it used to fall back to "Nothing" until a light went on)
+  await ev(`[...document.querySelectorAll('.light-card + div button, .settings-content button')].find((b) => b.textContent === 'Add a light').click()`);
+  await sleep(500);
+  const picked = await ev(`(() => { const card = [...document.querySelectorAll('.light-card')].pop(); const sel = [...card.querySelectorAll('select')].find((x) => [...x.options].some((o) => o.value === 'gamepad')); sel.value = 'gamepad'; sel.dispatchEvent(new Event('change')); return 1; })()`);
+  await sleep(500);
+  check('a new light: "A gamepad button" stays selected and waits for the button', (await ev(`[...[...document.querySelectorAll('.light-card')].pop().querySelectorAll('select')].some((x) => x.value === 'gamepad')`)) && (await ev('GC.lights.isLearning()')) === 'pad' && picked === 1);
+  await ev('__press(7, true)');
+  await sleep(400);
+  check('…and the first button pressed is saved as its source', (await ev('JSON.stringify(GC.state.settings.lights.items.at(-1).source)')).includes('"button":7'), await ev('JSON.stringify(GC.state.settings.lights.items.at(-1).source)'));
+  await ev('__press(7, false)');
+  check('texts are shown as they are typed (no forced capitals), on and off', await ev(`[...document.querySelectorAll('#lightsPanel .light')].every((e) => getComputedStyle(e).textTransform === 'none')`));
+
   // "press a button to choose it"
   await ev('__press(0, false); __press(1, false); __press(2, false); __press(5, false)');
   await ev(`GC.lights.learnPad((r) => { window.__learned = r; }); 1`);

@@ -691,7 +691,7 @@ body.fullscreen .talk-ctl, body.fullscreen .talk-pills, body.fullscreen .talk-no
 .lights-only:not(.mode-rec) .col-news, .lights-only:not(.mode-rec) .col-info, .lights-only:not(.mode-rec) .vdiv,
 .lights-only:not(.mode-rec) .col-clock, .lights-beside .ticker, .lights-only .ticker, .lights-beside #feedPill, .lights-only #feedPill { display: none; }
 
-.light { --lt-c: var(--red); display: flex; align-items: center; justify-content: center; gap: 0.45em; min-width: 0; padding: 0.5em 0.7em; border: 2px solid var(--lt-c); border-radius: var(--radius); background: var(--lt-c); color: #fff; font-family: var(--fc); font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.05; text-align: center; transition: opacity 0.15s, background 0.15s; }
+.light { --lt-c: var(--red); display: flex; align-items: center; justify-content: center; gap: 0.45em; min-width: 0; padding: 0.5em 0.7em; border: 2px solid var(--lt-c); border-radius: var(--radius); background: var(--lt-c); color: #fff; font-family: var(--fc); font-weight: 800; letter-spacing: 0.05em; line-height: 1.05; text-align: center; transition: opacity 0.15s, background 0.15s; }
 .light.lt-green { --lt-c: #22c55e; }
 .light.lt-amber { --lt-c: #facc15; }
 .light.lt-blue { --lt-c: #3b82f6; }
@@ -702,7 +702,7 @@ body.fullscreen .talk-ctl, body.fullscreen .talk-pills, body.fullscreen .talk-no
 .light.lt-pink { --lt-c: #ec4899; }
 .light.on.lt-amber, .light.on.lt-white, .light.on.lt-cyan, .light.on.lt-orange { color: #10131c; }
 .light.off { background: transparent; color: var(--lt-c); opacity: var(--lt-dim, 0.25); }
-.light.off.lt-note { border-color: transparent; opacity: 1; text-transform: none; letter-spacing: 0.02em; }
+.light.off.lt-note { border-color: transparent; opacity: 1; letter-spacing: 0.02em; }
 .light.empty .lt-text { display: none; }
 .lt-text { min-width: 0; overflow-wrap: anywhere; }
 .lt-icon { width: 1.15em; height: 1.15em; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

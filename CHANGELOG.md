@@ -6,6 +6,7 @@
 - **Three layouts**: beside the dial, below it, or **lights only** with no dial, for a small screen above a studio door. Beside the dial and lights only take the place of the headlines and the weather.
 - A gamepad needs no system permission. MIDI is allowed only while the lights are on, and nothing is listened to while they are off.
 - The lights are part of the backup and of the settings export.
+- Light texts are shown exactly as you type them, in capitals or not.
 - The Settings page shows the live on / off state of each light, since it covers the lights while you test.
 - Thanks to Paul, who suggested the lights and described how his studio uses them.
 - Tests: 157 unit tests, plus an end-to-end run on the real app with a simulated gamepad and MIDI input (`dev/e2e-lights.mjs`). A real gamepad or interface was not tried.
