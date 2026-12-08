@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defaults, sanitizeSettings, parseImport, buildExport } from '../src/schema.js';
 import {
-  defaultsLights, sanitizeLights, normalizeSource, padButtonDown, snapshotPads, newlyPressed, midiState, lightOn, lightText, describePad, LIGHT_LIMITS
+  defaultsLights, sanitizeLights, normalizeSource, padButtonDown, snapshotPads, newlyPressed, midiState, lightOn, lightText, describePad, samePadId, LIGHT_LIMITS
 } from '../src/lights.js';
 
 const pads = [
@@ -120,4 +120,15 @@ test('lights go through export and import with the other settings', () => {
 test('describePad names the button as people count them (from 1)', () => {
   assert.equal(describePad({ type: 'gamepad', pad: '', button: 0 }, 'any'), 'any · 1');
   assert.equal(describePad({ type: 'gamepad', pad: 'Fake pad', button: 4 }), 'Fake pad · 5');
+});
+
+test('a gamepad whose name has double spaces (as Windows reports some) still drives its light after the setting was saved', () => {
+  // the Windows product string keeps its spacing; a saved setting has it collapsed. They must still be the same pad.
+  const raw = [{ id: 'Generic   USB  Joystick   (Vendor: 0079 Product: 0006)', connected: true, buttons: [{ pressed: true, value: 1 }, { pressed: false, value: 0 }] }];
+  const live = snapshotPads(raw);
+  const saved = sanitizeLights({ items: [{ label: 'X', source: { type: 'gamepad', pad: live[0].id, button: 0 } }] }).items[0].source;
+  assert.equal(padButtonDown(live, saved), true);
+  assert.equal(padButtonDown(live, { ...saved, button: 1 }), false);
+  assert.equal(padButtonDown(live, { ...saved, pad: 'Another pad' }), false);
+  assert.equal(samePadId('A  B ', ' A B'), true);
 });

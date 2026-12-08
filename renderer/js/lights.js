@@ -83,6 +83,7 @@ function paint(force = false) {
     const on = isOn(it);
     if (!force && tile.last === on) continue;
     tile.last = on;
+    GC.lightsSettings?.live(it.id, on); // the Settings page shows the same state, since it covers the lights
     const shown = lightText(it, on);
     tile.text.textContent = shown;
     tile.el.classList.toggle('on', on);
@@ -208,6 +209,7 @@ GC.lights = {
   learnMidi: (cb) => startLearn('midi', cb),
   cancelLearn,
   isLearning: () => learn?.kind || '',
+  isOn: (id) => tiles.get(id)?.last === true,
   test(id) {
     testUntil.set(id, performance.now() + TEST_MS);
     paint();

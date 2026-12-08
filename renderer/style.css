@@ -705,3 +705,5 @@ body.fullscreen .talk-ctl, body.fullscreen .talk-pills, body.fullscreen .talk-no
 :root[data-theme='light'] .light.off.lt-white { color: #5b6b86; }
 :root[data-theme='light'] .light.off.lt-amber { color: #a16207; }
 .light.lt-note .lt-icon { display: none; }
+.lt-live { display: inline-block; margin-left: 0.6em; padding: 0.1em 0.7em; border: 1px solid var(--line2); border-radius: 999px; font: 700 13px var(--fr); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); vertical-align: middle; }
+.lt-live.on { background: var(--green); border-color: var(--green); color: #06130a; }

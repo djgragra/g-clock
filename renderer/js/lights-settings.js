@@ -63,9 +63,18 @@ function learnMidi(it) {
   redraw();
 }
 
+const chips = new Map(); // light id -> the "on / off" chip of its card, kept up to date while the page is open
+function paintChip(chip, on) {
+  chip.textContent = t(on ? 'lights.state.on' : 'lights.state.off');
+  chip.classList.toggle('on', on);
+}
+
 function lightCard(it, index) {
+  const chip = h('span', { class: 'lt-live', role: 'status' });
+  paintChip(chip, GC.lights.isOn(it.id));
+  chips.set(it.id, chip);
   return h('div', { class: 'talk-card light-card' },
-    h('h3', { text: it.label || t('lights.unnamed', { n: index + 1 }) }),
+    h('h3', {}, it.label || t('lights.unnamed', { n: index + 1 }), ' ', chip),
     row(t('lights.label'), textInput(it.label, LIGHT_LIMITS.label, (v) => saveItem(it.id, { label: v }, true), { placeholder: t('lights.labelPh') })),
     row(t('lights.offLabel'), textInput(it.offLabel, LIGHT_LIMITS.offLabel, (v) => saveItem(it.id, { offLabel: v })), t('lights.offLabelHint')),
     row(t('lights.icon'), select(ICONS.map((x) => [x, t('lights.icon.' + x)]), it.icon, (v) => saveItem(it.id, { icon: v }))),
@@ -77,6 +86,7 @@ function lightCard(it, index) {
 }
 
 function build() {
+  chips.clear();
   const s = L();
   const status = GC.lights.status();
   const padLine = status.pads.length ? t('lights.pad.detected', { n: status.pads.length }) + ': ' + status.pads.join(' · ') : t('lights.pad.none');
@@ -97,6 +107,7 @@ function build() {
 
 GC.lightsSettings = {
   build,
+  live: (id, on) => { const chip = chips.get(id); if (chip?.isConnected) paintChip(chip, on); },
   refresh: () => { if (GC.settingsUI.isOpen() && GC.settingsUI.current() === 'lights') redraw(); },
   close: () => GC.lights?.cancelLearn()
 };

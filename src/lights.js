@@ -90,8 +90,13 @@ export function sanitizeLights(input, cur = defaultsLights()) {
 // reduced to [{ id, buttons: [boolean] }].
 export function padButtonDown(pads, source) {
   if (!source || source.type !== 'gamepad' || !Array.isArray(pads)) return false;
-  return pads.some((p) => p && (!source.pad || p.id === source.pad) && p.buttons?.[source.button] === true);
+  return pads.some((p) => p && (!source.pad || samePadId(p.id, source.pad)) && p.buttons?.[source.button] === true);
 }
+
+// Windows reports some devices with double spaces in the name ("Generic   USB  Joystick"), and a saved setting keeps the
+// name with its spaces collapsed: two ids are the same when they are the same text apart from the spacing.
+const squash = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
+export const samePadId = (a, b) => squash(a) === squash(b);
 
 // Reduce what navigator.getGamepads() returns to plain data: ids and which buttons are pressed.
 export function snapshotPads(raw) {

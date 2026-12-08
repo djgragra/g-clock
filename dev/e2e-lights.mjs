@@ -26,7 +26,7 @@ const cls = () => ev('document.body.className');
 
 // a stand-in game controller and MIDI input: a test run has neither
 await sleep(2500);
-await ev(`window.__pad = { id: 'Fake pad (test)', connected: true, buttons: Array.from({ length: 8 }, () => ({ pressed: false, value: 0 })) };
+await ev(`window.__pad = { id: 'Fake   pad  (test)', connected: true, buttons: Array.from({ length: 8 }, () => ({ pressed: false, value: 0 })) };
   navigator.getGamepads = () => [window.__pad];
   window.__midiInput = { name: 'Fake MIDI in', onmidimessage: null };
   navigator.requestMIDIAccess = async () => ({ inputs: new Map([['a', window.__midiInput]]), onstatechange: null });
@@ -108,6 +108,10 @@ try {
   await sleep(500);
   check('Settings → Lights is there with a card for each light', (await ev('document.querySelectorAll(".light-card").length')) === 5 && (await ev('document.getElementById("settingsContent").textContent.includes("Gamepads found")')));
   await shot('lights-settings');
+  await ev('__press(1, true)');
+  await sleep(300);
+  check('Settings shows the state of each light live (the page covers the lights), also for a pad saved with its spaces collapsed', (await ev('[...document.querySelectorAll(".light-card .lt-live")].map((e) => e.classList.contains("on")).join()')) === 'false,true,false,false,false', await ev('[...document.querySelectorAll(".light-card .lt-live")].map((e) => e.className).join()'));
+  await ev('__press(1, false)');
 
   // "press a button to choose it"
   await ev('__press(0, false); __press(1, false); __press(2, false); __press(5, false)');
@@ -116,7 +120,7 @@ try {
   check('learning: nothing chosen while no button goes down', (await ev('window.__learned === undefined')) && (await ev('GC.lights.isLearning()')) === 'pad');
   await ev('__press(5, true)');
   await sleep(250);
-  check('learning: the button that goes down is the one chosen (counted from 0 inside, 1 on screen)', await ev('window.__learned && window.__learned.button === 5 && window.__learned.pad === "Fake pad (test)"'), await ev('JSON.stringify(window.__learned)'));
+  check('learning: the button that goes down is the one chosen (counted from 0 inside, 1 on screen)', await ev('window.__learned && window.__learned.button === 5 && window.__learned.pad === "Fake   pad  (test)"'), await ev('JSON.stringify(window.__learned)'));
   check('learning ends by itself once a button was chosen', (await ev('GC.lights.isLearning()')) === '');
   await ev('GC.settingsUI.close()');
 
