@@ -21,7 +21,7 @@ const shot = async (name) => {
   fs.writeFileSync(path.join(shots, `${name}.png`), Buffer.from(r.result.data, 'base64'));
 };
 const lights = (patch) => ev(`GC.settingsUI.save({ lights: ${JSON.stringify(patch)} }).then(() => 1)`);
-const tiles = () => ev(`JSON.stringify([...document.querySelectorAll('#lightsPanel .light')].map((e) => ({ on: e.classList.contains('on'), msg: e.classList.contains('lt-note'), text: e.querySelector('.lt-text').textContent, shown: e.getBoundingClientRect().width > 0 })))`).then(JSON.parse);
+const tiles = () => ev(`JSON.stringify([...document.querySelectorAll('#lightsPanel .light')].map((e) => ({ cls: e.className, on: e.classList.contains('on'), msg: e.classList.contains('lt-note'), text: e.querySelector('.lt-text').textContent, shown: e.getBoundingClientRect().width > 0 })))`).then(JSON.parse);
 const cls = () => ev('document.body.className');
 
 // a stand-in game controller and MIDI input: a test run has neither
@@ -43,7 +43,7 @@ try {
     layout: 'beside',
     items: [
       { id: 'onair', label: 'ON AIR', offLabel: 'Welcome to Studio 1', icon: 'dot', color: 'red', source: { type: 'gamepad', pad: '', button: 0 } },
-      { id: 'mic', label: 'Mic Live', icon: 'mic', color: 'red', source: { type: 'gamepad', pad: 'Fake pad (test)', button: 1 } },
+      { id: 'mic', label: 'Mic Live', icon: 'mic', color: 'red', offColor: 'green', source: { type: 'gamepad', pad: 'Fake pad (test)', button: 1 } },
       { id: 'line1', label: 'Line 1', icon: 'phone', color: 'green', source: { type: 'midi', binding: { type: 'note', channel: 0, number: 60 } } },
       { id: 'door', label: 'Door bell', icon: 'bell', color: 'amber', invert: true, source: { type: 'gamepad', pad: '', button: 2 } },
       { id: 'fixed', label: 'Studio 2', color: 'blue', source: { type: 'none' } }
@@ -53,6 +53,7 @@ try {
   let t = await tiles();
   check('beside the dial: five tiles drawn, in a body with lights-beside', t.length === 5 && /lights-beside/.test(await cls()) && t.every((x) => x.shown), JSON.stringify(t));
   check('all off at the start; the on-air light shows its off text', !t[0].on && t[0].text === 'Welcome to Studio 1' && t[0].msg && t[1].text === 'Mic Live' && !t[1].on, JSON.stringify(t));
+  check('colour while off: Mic Live is green (its own off colour), the other lights keep their colour', /lt-green/.test(t[1].cls) && /lt-red/.test(t[0].cls) && /lt-green/.test(t[2].cls), JSON.stringify(t.map((x) => x.cls)));
   check('the headlines and weather step aside (beside the dial)', await ev('getComputedStyle(document.querySelector(".col-news")).display === "none" && getComputedStyle(document.querySelector(".col-info")).display === "none"'));
   check('an inverted contact is on while it is not pressed', t[3].on === true, JSON.stringify(t[3]));
 
@@ -66,6 +67,7 @@ try {
   t = await tiles();
   check('button released: back to the off text; Mic Live follows its own button; the inverted contact goes off when pressed', !t[0].on && t[0].text === 'Welcome to Studio 1' && t[1].on && !t[3].on, JSON.stringify(t));
 
+  check('colour while on: Mic Live is red', /lt-red/.test(t[1].cls) && !/lt-green/.test(t[1].cls), t[1].cls);
   await ev('__midi([0x90, 60, 100])');
   await sleep(150);
   check('MIDI note on switches Line 1 on', (await tiles())[2].on);
@@ -108,10 +110,18 @@ try {
   await sleep(500);
   check('Settings → Lights is there with a card for each light', (await ev('document.querySelectorAll(".light-card").length')) === 5 && (await ev('document.getElementById("settingsContent").textContent.includes("Gamepads found")')));
   await shot('lights-settings');
+  await ev('document.getElementById("settingsContent").scrollTop = 560');
+  await sleep(200);
+  await shot('lights-settings-card');
+  await ev('document.getElementById("settingsContent").scrollTop = 0');
   await ev('__press(1, true)');
   await sleep(300);
   check('Settings shows the state of each light live (the page covers the lights), also for a pad saved with its spaces collapsed', (await ev('[...document.querySelectorAll(".light-card .lt-live")].map((e) => e.classList.contains("on")).join()')) === 'false,true,false,false,false', await ev('[...document.querySelectorAll(".light-card .lt-live")].map((e) => e.className).join()'));
   await ev('__press(1, false)');
+  // typing the button number instead of pressing Choose (counted from 1 on screen)
+  await ev(`(() => { const n = document.querySelectorAll('.light-card')[0].querySelector('input[type=number]'); n.value = '8'; n.dispatchEvent(new Event('change')); })()`);
+  await sleep(500);
+  check('the button number can be typed: light 1 now follows button 8', (await ev('JSON.stringify(GC.state.settings.lights.items[0].source)')).includes('"button":7'), await ev('JSON.stringify(GC.state.settings.lights.items[0].source)'));
 
   // "press a button to choose it"
   await ev('__press(0, false); __press(1, false); __press(2, false); __press(5, false)');

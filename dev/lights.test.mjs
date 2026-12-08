@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defaults, sanitizeSettings, parseImport, buildExport } from '../src/schema.js';
 import {
-  defaultsLights, sanitizeLights, normalizeSource, padButtonDown, snapshotPads, newlyPressed, midiState, lightOn, lightText, describePad, samePadId, LIGHT_LIMITS
+  defaultsLights, sanitizeLights, normalizeSource, padButtonDown, snapshotPads, newlyPressed, midiState, lightOn, lightText, describePad, samePadId, LIGHT_LIMITS, COLORS
 } from '../src/lights.js';
 
 const pads = [
@@ -26,7 +26,7 @@ test('a light is cleaned: text, icon, colour and source are checked', () => {
     layout: 'sideways',
     dimPercent: 500,
     items: [
-      { id: 'a', label: '  ON\u0000 AIR  ', offLabel: 'x'.repeat(200), icon: 'rocket', color: 'purple', source: { type: 'gamepad', pad: 'P', button: 3 } },
+      { id: 'a', label: '  ON\u0000 AIR  ', offLabel: 'x'.repeat(200), icon: 'rocket', color: 'neon', source: { type: 'gamepad', pad: 'P', button: 3 } },
       'junk',
       null,
       { id: 'a', label: 'dup', source: { type: 'gamepad', button: 99 } }
@@ -131,4 +131,16 @@ test('a gamepad whose name has double spaces (as Windows reports some) still dri
   assert.equal(padButtonDown(live, { ...saved, button: 1 }), false);
   assert.equal(padButtonDown(live, { ...saved, pad: 'Another pad' }), false);
   assert.equal(samePadId('A  B ', ' A B'), true);
+});
+
+test('nine colours, and an optional colour for the off state', () => {
+  const it = sanitizeLights({ items: [
+    { label: 'A', color: 'orange', offColor: 'green' },
+    { label: 'B', color: 'pink' },
+    { label: 'C', color: 'purple', offColor: 'neon' },
+    { label: 'D', color: 'cyan', offColor: 'white' }
+  ] }).items;
+  assert.deepEqual(it.map((x) => x.color), ['orange', 'pink', 'purple', 'cyan']);
+  assert.deepEqual(it.map((x) => x.offColor), ['green', '', '', 'white']); // '' = the same colour, dimmed
+  assert.equal(COLORS.length, 9);
 });

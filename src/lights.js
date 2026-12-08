@@ -16,7 +16,7 @@ export const LIGHT_LIMITS = {
 export const LAYOUTS = ['beside', 'below', 'only'];
 export const SOURCE_TYPES = ['none', 'gamepad', 'midi', 'mic'];
 export const ICONS = ['none', 'dot', 'mic', 'phone', 'bell'];
-export const COLORS = ['red', 'green', 'amber', 'blue', 'white'];
+export const COLORS = ['red', 'green', 'amber', 'blue', 'white', 'orange', 'purple', 'cyan', 'pink'];
 
 export function defaultsLights() {
   return {
@@ -72,6 +72,7 @@ export function sanitizeLights(input, cur = defaultsLights()) {
         offLabel: text(x.offLabel, LIGHT_LIMITS.offLabel),
         icon: oneOf(x.icon, ICONS, 'none'),
         color: oneOf(x.color, COLORS, 'red'),
+        offColor: oneOf(x.offColor, COLORS, ''), // the colour while the light is off; '' = the same colour, dimmed
         invert: bool(x.invert, false), // a contact that is closed while the light must be off
         source: normalizeSource(x.source)
       };

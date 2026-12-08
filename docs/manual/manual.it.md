@@ -54,7 +54,7 @@ In *Impostazioni → MicTime* (**spento per default**) accendi il timer dell'app
 In *Impostazioni → Spie* (**spente di default**) attivi delle spie sulla Dashboard che seguono un segnale dello studio: ON AIR, Mic Live, linee telefoniche, un campanello. Ogni spia ha:
 
 - un **testo** e, se vuoi, un **testo da spenta** (per esempio "Welcome to Studio 1");
-- un'**icona** e un **colore**;
+- un'**icona**, un **colore** (nove tra cui scegliere) e, se vuoi, un **colore da spenta** (per esempio rosso con Mic Live accesa, verde da spenta);
 - un segnale da **seguire**: il **tasto di un gamepad** (un'interfaccia USB "joystick buttons" appare come controller di gioco: premi *Scegli*, poi premi il tasto), una **nota o un controller MIDI** (premi *Scegli*, poi invia il messaggio), il **livello audio di MicTime** (serve MicTime attivo e il suo ingresso audio scelto), oppure niente, per un messaggio fisso;
 - *Contatto chiuso = spenta*, per un contatto normalmente chiuso.
 

@@ -54,7 +54,7 @@ In *Settings → MicTime* (**off by default**) you switch on the timer of the Mi
 In *Settings → Lights* (**off by default**) you switch on lights on the Dashboard that follow a signal from the studio: ON AIR, Mic Live, phone lines, a door bell. Each light has:
 
 - a **text** and, if you want, a **text shown while it is off** (for example "Welcome to Studio 1");
-- an **icon** and a **colour**;
+- an **icon**, a **colour** (nine to choose from) and, if you want, a **colour while it is off** (for example red while Mic Live is on, green while it is off);
 - one signal to **follow**: a **gamepad button** (a USB "joystick buttons" interface shows up as a game controller: press *Choose*, then press the button), a **MIDI note or controller** (press *Choose*, then send the message), the **MicTime audio level** (needs MicTime on and its audio input chosen), or nothing, for a fixed message;
 - *Closed contact means off*, for a contact that is normally closed.
 

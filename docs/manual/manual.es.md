@@ -54,7 +54,7 @@ En *Ajustes → MicTime* (**apagado por defecto**) enciendes el temporizador de 
 En *Ajustes → Indicadores* (**apagados por defecto**) activas indicadores en el Dashboard que siguen una señal del estudio: ON AIR, Mic Live, líneas de teléfono, un timbre. Cada indicador tiene:
 
 - un **texto** y, si quieres, un **texto apagado** (por ejemplo "Welcome to Studio 1");
-- un **icono** y un **color**;
+- un **icono**, un **color** (nueve a elegir) y, si quieres, un **color apagado** (por ejemplo rojo con Mic Live encendido, verde apagado);
 - una señal que **seguir**: un **botón de un gamepad** (una interfaz USB de "joystick buttons" aparece como mando de juego: pulsa *Elegir* y luego el botón), una **nota o un controlador MIDI** (pulsa *Elegir* y luego envía el mensaje), el **nivel de audio de MicTime** (necesita MicTime activado y su entrada de audio elegida), o nada, para un mensaje fijo;
 - *Contacto cerrado = apagado*, para un contacto normalmente cerrado.
 

@@ -47,7 +47,7 @@ test('every key used by the interface exists', () => {
   for (const s of ['stOff', 'stStarting', 'stListening', 'stDenied', 'stUnavailable']) used.add('talk.audio.' + s);
   for (const s of ['normal', 'warn', 'over', 'idle']) used.add('talk.col.' + s);
   for (const s of ['none', 'dot', 'mic', 'phone', 'bell']) used.add('lights.icon.' + s);
-  for (const s of ['red', 'green', 'amber', 'blue', 'white']) used.add('lights.color.' + s);
+  for (const s of ['red', 'green', 'amber', 'blue', 'white', 'orange', 'purple', 'cyan', 'pink']) used.add('lights.color.' + s);
   for (const s of ['none', 'gamepad', 'midi', 'mic']) used.add('lights.src.' + s);
   for (const s of ['beside', 'below', 'only']) used.add('lights.layout.' + s);
   const wxGroups = fs.readFileSync(path.join(root, 'js', 'weather.js'), 'utf-8').match(/CODE_GROUP = \{([\s\S]*?)\};/)[1];

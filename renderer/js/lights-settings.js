@@ -49,6 +49,15 @@ function sourceControls(it) {
       kind === 'gamepad' && s.pad ? btn(t('lights.pad.anyBtn'), () => saveItem(it.id, { source: { ...s, pad: '' } }, true)) : null),
     learning ? t(kind === 'gamepad' ? 'lights.pad.listening' : 'lights.midi.listening') : kind === 'midi' && !L().enabled ? t('lights.midi.enableFirst') : t(kind === 'gamepad' ? 'lights.pad.hint' : 'lights.midi.hint')));
   }
+  if (kind === 'gamepad' && s.type === 'gamepad') {
+    const num = h('input', { type: 'number', class: 'num', min: 1, max: LIGHT_LIMITS.button[1] + 1, step: 1, value: s.button + 1, 'aria-label': t('lights.buttonNumber') });
+    num.addEventListener('change', () => {
+      const n = Math.round(Number(num.value));
+      if (Number.isFinite(n) && n >= 1 && n <= LIGHT_LIMITS.button[1] + 1) saveItem(it.id, { source: { ...s, button: n - 1 } }, true);
+      else num.value = s.button + 1;
+    });
+    out.push(row(t('lights.buttonNumber'), num, t('lights.buttonNumberHint')));
+  }
   if (kind === 'mic') out.push(row('', h('div', { class: 'hint', text: t('lights.mic.hint') })));
   if (kind !== 'none') out.push(row(t('lights.invert'), check('', it.invert, (v) => saveItem(it.id, { invert: v })), t('lights.invertHint')));
   return out;
@@ -79,6 +88,7 @@ function lightCard(it, index) {
     row(t('lights.offLabel'), textInput(it.offLabel, LIGHT_LIMITS.offLabel, (v) => saveItem(it.id, { offLabel: v })), t('lights.offLabelHint')),
     row(t('lights.icon'), select(ICONS.map((x) => [x, t('lights.icon.' + x)]), it.icon, (v) => saveItem(it.id, { icon: v }))),
     row(t('lights.color'), select(COLORS.map((x) => [x, t('lights.color.' + x)]), it.color, (v) => saveItem(it.id, { color: v }))),
+    row(t('lights.offColor'), select([['', t('lights.offColor.same')], ...COLORS.map((x) => [x, t('lights.color.' + x)])], it.offColor, (v) => saveItem(it.id, { offColor: v })), t('lights.offColorHint')),
     ...sourceControls(it),
     h('div', { class: 'inline-row' },
       btn(t('lights.test'), () => GC.lights.test(it.id)),

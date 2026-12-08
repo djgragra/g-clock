@@ -67,7 +67,7 @@ function build() {
   tiles = new Map();
   panel.replaceChildren(...cfg.items.map((it) => {
     const text = h('span', { class: 'lt-text' });
-    const el = h('div', { class: `light lt-${it.color} off`, role: 'status' }, icon(it.icon), text);
+    const el = h('div', { class: `light lt-${it.offColor || it.color} off`, role: 'status' }, icon(it.icon), text);
     tiles.set(it.id, { el, text, last: null });
     return el;
   }));
@@ -86,10 +86,8 @@ function paint(force = false) {
     GC.lightsSettings?.live(it.id, on); // the Settings page shows the same state, since it covers the lights
     const shown = lightText(it, on);
     tile.text.textContent = shown;
-    tile.el.classList.toggle('on', on);
-    tile.el.classList.toggle('off', !on);
-    tile.el.classList.toggle('lt-note', !on && !!it.offLabel);
-    tile.el.classList.toggle('empty', !shown);
+    const note = !on && !!it.offLabel;
+    tile.el.className = `light lt-${on ? it.color : it.offColor || it.color} ${on ? 'on' : 'off'}${note ? ' lt-note' : ''}${shown ? '' : ' empty'}`;
     tile.el.setAttribute('aria-label', `${it.label}: ${on ? GC.t('lights.state.on') : GC.t('lights.state.off')}`);
   }
 }
