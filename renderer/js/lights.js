@@ -66,14 +66,18 @@ function build() {
   const panel = $('lightsPanel');
   tiles = new Map();
   panel.replaceChildren(...cfg.items.map((it) => {
-    const text = h('span', { class: 'lt-text' });
-    const el = h('div', { class: `light lt-${it.offColor || it.color} off`, role: 'status' }, icon(it.icon), text);
-    tiles.set(it.id, { el, text, last: null });
+    // the text now, and (hidden) the text of the other state: the tile is as big as the longer one and never changes size
+    const text = h('span', { class: 'lt-now' });
+    const ghost = h('span', { class: 'lt-ghost', 'aria-hidden': 'true' });
+    ghost.textContent = lightText(it, true).length >= lightText(it, false).length ? lightText(it, true) : lightText(it, false);
+    const el = h('div', { class: `light lt-${it.offColor || it.color} off`, role: 'status' }, icon(it.icon), h('span', { class: 'lt-text' }, text, ghost));
+    tiles.set(it.id, { el, text, last: null, withIcon: it.icon !== 'none' });
     return el;
   }));
   panel.style.setProperty('--lt-dim', String(cfg.dimPercent / 100));
   panel.className = `lights-panel lights-${cfg.layout}`;
   paint(true);
+  fit();
 }
 
 function paint(force = false) {
@@ -87,10 +91,30 @@ function paint(force = false) {
     const shown = lightText(it, on);
     tile.text.textContent = shown;
     const note = !on && !!it.offLabel;
-    tile.el.className = `light lt-${on ? it.color : it.offColor || it.color} ${on ? 'on' : 'off'}${note ? ' lt-note' : ''}${shown ? '' : ' empty'}`;
+    tile.el.className = `light lt-${on ? it.color : it.offColor || it.color} ${on ? 'on' : 'off'}${note ? ' lt-note' : ''}${shown ? '' : ' empty'}${tile.withIcon ? ' has-icon' : ''}`;
     tile.el.setAttribute('aria-label', `${it.label}: ${on ? GC.t('lights.state.on') : GC.t('lights.state.off')}`);
   }
 }
+
+// Text size: as big as the layout allows, smaller when there are many lights for the room they have (so that none is cut),
+// and only if even the smallest size does not fit the panel scrolls (CSS). Runs when the lights are built and when the window changes.
+const FIT = { beside: [18, 2.6, 60], only: [20, 4.2, 90], below: [14, 1.5, 28] };
+const MIN_PX = 11;
+export function fit() {
+  const panel = $('lightsPanel');
+  if (!cfg?.enabled || panel.hidden || !FIT[cfg.layout]) return;
+  const [lo, vw, hi] = FIT[cfg.layout];
+  let px = Math.min(hi, Math.max(lo, (vw * window.innerWidth) / 100));
+  panel.style.fontSize = `${px}px`;
+  for (let i = 0; i < 40 && px > MIN_PX && panel.scrollHeight > panel.clientHeight + 1; i++) {
+    px = Math.max(MIN_PX, px * 0.93);
+    panel.style.fontSize = `${px}px`;
+  }
+}
+let fitTimer = 0;
+window.addEventListener('resize', () => { cancelAnimationFrame(fitTimer); fitTimer = requestAnimationFrame(fit); });
+document.fonts?.ready.then(fit);
+if (typeof ResizeObserver === 'function') new ResizeObserver(() => { cancelAnimationFrame(fitTimer); fitTimer = requestAnimationFrame(fit); }).observe($('lightsPanel')); // also when it reappears after REC
 
 // Is the light on now? A test (from Settings) forces it on for a moment; otherwise the source decides.
 function isOn(it) {

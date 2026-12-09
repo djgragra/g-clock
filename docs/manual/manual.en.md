@@ -55,10 +55,10 @@ In *Settings → Lights* (**off by default**) you switch on lights on the Dashbo
 
 - a **text** and, if you want, a **text shown while it is off** (for example "Welcome to Studio 1");
 - an **icon**, a **colour** (nine to choose from) and, if you want, a **colour while it is off** (for example red while Mic Live is on, green while it is off);
-- one signal to **follow**: a **gamepad button** (a USB "joystick buttons" interface shows up as a game controller: press *Choose*, then press the button), a **MIDI note or controller** (press *Choose*, then send the message), the **MicTime audio level** (needs MicTime on and its audio input chosen), or nothing, for a fixed message;
+- one signal to **follow**: a **gamepad button** (a USB "joystick buttons" interface shows up as a game controller: type the button number, or press *Choose*, then press the button), a **MIDI note or controller** (press *Choose*, then send the message), the **MicTime audio level** (needs MicTime on and its audio input chosen), or nothing, for a fixed message;
 - *Closed contact means off*, for a contact that is normally closed.
 
-The light is on while the button is down. The *Test* button shows a light on for a moment. Choose the layout: **beside the dial**, **below the dial**, or **lights only** (no dial, for a small screen above a door); beside the dial and lights only take the place of the headlines and the weather. You can have up to 12 lights, and you set how bright a light stays while it is off. The system reports a gamepad only after one of its buttons has been pressed. Nothing is listened to while the lights are off, and MIDI is allowed by the system only while they are on. Lights are an aid for the people in the studio, not a safety signal.
+The light is on while the button is down. The *Test* button shows a light on for a moment. Choose the layout: **beside the dial**, **below the dial**, or **lights only** (no dial, for a small screen above a door); beside the dial and lights only take the place of the headlines and the weather. You can have up to 12 lights, and you set how bright a light stays while it is off. With many lights, or a small window, the text gets smaller so that all of them fit; if it still does not fit, the lights scroll. On a tall window the lights beside the dial go under it. The system reports a gamepad only after one of its buttons has been pressed. Nothing is listened to while the lights are off, and MIDI is allowed by the system only while they are on. Lights are an aid for the people in the studio, not a safety signal.
 
 ## Your buttons and your logo
 
@@ -68,7 +68,7 @@ The light is on while the button is down. The *Test* button shows a light on for
 
 ## Settings
 
-Press `S` or the settings button. The settings are in tabs, among them General (language, theme, time format, time zone, always on top, clock only, keep the screen on, logo), the sections for stopsets, events, feeds, weather and buttons, MicTime, Updates, Backup and Help & About.
+Press `S` or the settings button. The settings are in tabs, among them General (language, theme, time format, time zone, always on top, clock only, the ON AIR box on the dial, keep the screen on, logo), the sections for stopsets, events, feeds, weather and buttons, MicTime, Updates, Backup and Help & About.
 
 **Backup** (*Settings → Backup*): *Export* saves the whole configuration (settings, programs, buttons, feeds, cities, events, schedules, and the MicTime timer with its MIDI messages, keys, programs and colours) as `g-clock-backup-YYYY-MM-DD.json`. On import you choose between **replacing everything** and **adding only the missing items**. The file holds no passwords or keys: the app uses none.
 

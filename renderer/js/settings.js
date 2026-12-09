@@ -90,6 +90,7 @@ GC.settingsUI = (() => {
       row('general.timezone', h('div', {}, tzInput, h('datalist', { id: 'tzList' }, zones.map((z) => h('option', { value: z })))), 'general.timezoneHint'),
       row('general.alwaysOnTop', check(s.alwaysOnTop, (v) => save({ alwaysOnTop: v })), 'general.alwaysOnTopHint'),
       row('general.clockOnly', check(s.clockOnly, (v) => save({ clockOnly: v })), 'general.clockOnlyHint'),
+      row('general.airBadge', check(s.airBadge !== false, (v) => save({ airBadge: v })), 'general.airBadgeHint'),
       row('general.keepAwake', check(s.keepAwake, (v) => save({ keepAwake: v })), 'general.keepAwakeHint'),
       row('general.logo',
         h('div', {},

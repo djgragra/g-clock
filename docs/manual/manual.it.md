@@ -55,10 +55,10 @@ In *Impostazioni → Spie* (**spente di default**) attivi delle spie sulla Dashb
 
 - un **testo** e, se vuoi, un **testo da spenta** (per esempio "Welcome to Studio 1");
 - un'**icona**, un **colore** (nove tra cui scegliere) e, se vuoi, un **colore da spenta** (per esempio rosso con Mic Live accesa, verde da spenta);
-- un segnale da **seguire**: il **tasto di un gamepad** (un'interfaccia USB "joystick buttons" appare come controller di gioco: premi *Scegli*, poi premi il tasto), una **nota o un controller MIDI** (premi *Scegli*, poi invia il messaggio), il **livello audio di MicTime** (serve MicTime attivo e il suo ingresso audio scelto), oppure niente, per un messaggio fisso;
+- un segnale da **seguire**: il **tasto di un gamepad** (un'interfaccia USB "joystick buttons" appare come controller di gioco: scrivi il numero del tasto, oppure premi *Scegli*, poi premi il tasto), una **nota o un controller MIDI** (premi *Scegli*, poi invia il messaggio), il **livello audio di MicTime** (serve MicTime attivo e il suo ingresso audio scelto), oppure niente, per un messaggio fisso;
 - *Contatto chiuso = spenta*, per un contatto normalmente chiuso.
 
-La spia è accesa finché il tasto è premuto. Il pulsante *Prova* mostra una spia accesa per un momento. Scegli la disposizione: **accanto al quadrante**, **sotto il quadrante**, oppure **solo spie** (senza quadrante, per un piccolo schermo sopra una porta); accanto al quadrante e solo spie prendono il posto di titoli e meteo. Puoi avere fino a 12 spie e scegli quanto resta luminosa una spia da spenta. Il sistema segnala un gamepad solo dopo che è stato premuto uno dei suoi tasti. Non si ascolta niente mentre le spie sono spente, e il MIDI è consentito dal sistema solo mentre sono accese. Le spie sono un aiuto per chi è in studio, non un segnale di sicurezza.
+La spia è accesa finché il tasto è premuto. Il pulsante *Prova* mostra una spia accesa per un momento. Scegli la disposizione: **accanto al quadrante**, **sotto il quadrante**, oppure **solo spie** (senza quadrante, per un piccolo schermo sopra una porta); accanto al quadrante e solo spie prendono il posto di titoli e meteo. Puoi avere fino a 12 spie e scegli quanto resta luminosa una spia da spenta. Con molte spie, o con una finestra piccola, il testo diventa più piccolo perché stiano tutte; se ancora non basta, le spie scorrono. Con una finestra alta le spie accanto al quadrante vanno sotto il quadrante. Il sistema segnala un gamepad solo dopo che è stato premuto uno dei suoi tasti. Non si ascolta niente mentre le spie sono spente, e il MIDI è consentito dal sistema solo mentre sono accese. Le spie sono un aiuto per chi è in studio, non un segnale di sicurezza.
 
 ## I tuoi pulsanti e il tuo logo
 
@@ -68,7 +68,7 @@ La spia è accesa finché il tasto è premuto. Il pulsante *Prova* mostra una sp
 
 ## Impostazioni
 
-Premi `S` o il pulsante delle impostazioni. Le impostazioni sono in schede, tra cui Generale (lingua, tema, formato ora, fuso orario, sempre in primo piano, solo orologio, tieni lo schermo acceso, logo), le sezioni per stopset, eventi, feed, meteo e pulsanti, MicTime, Aggiornamenti, Backup e Aiuto e informazioni.
+Premi `S` o il pulsante delle impostazioni. Le impostazioni sono in schede, tra cui Generale (lingua, tema, formato ora, fuso orario, sempre in primo piano, solo orologio, il riquadro ON AIR sul quadrante, tieni lo schermo acceso, logo), le sezioni per stopset, eventi, feed, meteo e pulsanti, MicTime, Aggiornamenti, Backup e Aiuto e informazioni.
 
 **Backup** (*Impostazioni → Backup*): *Esporta* salva l'intera configurazione (impostazioni, programmi, pulsanti, feed, città, eventi, programmazioni, e il timer MicTime con i suoi messaggi MIDI, tasti, programmi e colori) come `g-clock-backup-AAAA-MM-GG.json`. All'importazione scegli tra **sostituire tutto** e **aggiungere solo ciò che manca**. Il file non contiene password né chiavi: l'app non ne usa.
 

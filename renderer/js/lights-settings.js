@@ -43,7 +43,9 @@ function sourceControls(it) {
     if (v === 'gamepad' || v === 'midi') {
       pending.set(it.id, v);
       if (it.source.type !== 'none') saveItem(it.id, { source: { type: 'none' } }); // the old source stops driving the light
-      (v === 'gamepad' ? learnPad : learnMidi)(it);
+      // a gamepad: nothing is listened to yet, so the button can be typed straight away or chosen with the button; MIDI has no number, so it listens at once
+      if (v === 'midi') learnMidi(it);
+      else redraw();
       return;
     }
     pending.delete(it.id);
@@ -59,12 +61,13 @@ function sourceControls(it) {
       kind === 'gamepad' && s.pad ? btn(t('lights.pad.anyBtn'), () => saveItem(it.id, { source: { ...s, pad: '' } }, true)) : null),
     learning ? t(kind === 'gamepad' ? 'lights.pad.listening' : 'lights.midi.listening') : kind === 'midi' && !L().enabled ? t('lights.midi.enableFirst') : t(kind === 'gamepad' ? 'lights.pad.hint' : 'lights.midi.hint')));
   }
-  if (kind === 'gamepad' && s.type === 'gamepad') {
-    const num = h('input', { type: 'number', class: 'num', min: 1, max: LIGHT_LIMITS.button[1] + 1, step: 1, value: s.button + 1, 'aria-label': t('lights.buttonNumber') });
+  if (kind === 'gamepad') {
+    const chosen = s.type === 'gamepad';
+    const num = h('input', { type: 'number', class: 'num', min: 1, max: LIGHT_LIMITS.button[1] + 1, step: 1, value: chosen ? s.button + 1 : '', 'aria-label': t('lights.buttonNumber') });
     num.addEventListener('change', () => {
       const n = Math.round(Number(num.value));
-      if (Number.isFinite(n) && n >= 1 && n <= LIGHT_LIMITS.button[1] + 1) saveItem(it.id, { source: { ...s, button: n - 1 } }, true);
-      else num.value = s.button + 1;
+      if (Number.isFinite(n) && n >= 1 && n <= LIGHT_LIMITS.button[1] + 1) { GC.lights.cancelLearn(); pending.delete(it.id); saveItem(it.id, { source: { type: 'gamepad', pad: chosen ? s.pad : '', button: n - 1 } }, true); }
+      else num.value = chosen ? s.button + 1 : '';
     });
     out.push(row(t('lights.buttonNumber'), num, t('lights.buttonNumberHint')));
   }

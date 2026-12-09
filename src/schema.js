@@ -71,6 +71,7 @@ export function defaults() {
     alwaysOnTop: false,
     keepAwake: false,
     clockOnly: false, // On Air view with the dial only: no headlines, ticker or weather (key C)
+    airBadge: true, // the ON AIR / REC box on the dial: it shows the mode of the app, not the studio's real on-air light
     airMode: 'onair', // 'onair' | 'rec'
     logo: null, // data: URL of a PNG/JPEG already resized to 512 px max
     // marks = the stopset minutes of the hour; grids = optional other sets of minutes for certain days and hours
@@ -216,6 +217,7 @@ const SANITIZERS = {
   alwaysOnTop: (v, cur) => bool(v, cur),
   keepAwake: (v, cur) => bool(v, cur),
   clockOnly: (v, cur) => bool(v, cur),
+  airBadge: (v, cur) => bool(v, cur),
   airMode: (v, cur) => oneOf(v, ['onair', 'rec'], cur),
   checkUpdates: (v, cur) => bool(v, cur),
   theme: (v, cur) => oneOf(v, ['dark', 'light', 'system'], cur),

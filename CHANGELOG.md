@@ -1,5 +1,16 @@
 # Changelog
 
+## 26.12.2 — 2026-12-09
+
+- **Studio lights, fixes after more tests:**
+  - **Many lights, any window size.** The text of the lights now gets smaller when there are many of them for the room they have, so none is cut at the top or the bottom (it used to crop the first and the last); if even the smallest size does not fit, the lights scroll. With a window that is tall, the lights beside the dial now go **under the dial** and use the room, instead of leaving half of the window empty. The same empty half in **REC**, in **Clock only** and in **lights only** on a tall window is gone too.
+  - **Lights no longer jump.** A light is as big as the longer of its two texts, so switching a light on or off no longer moves the others by a pixel, nor makes a row taller when a long text wraps (in the lights below the dial the clock no longer changes size either).
+  - **A new light**: after picking "A gamepad button" you can type the button number straight away, or press *Choose*; before, you had to press a button of the gamepad first.
+- **ON AIR box on the dial**: *Settings → General → ON AIR box on the dial* switches it off. It shows the mode of the app (ON AIR / REC), not whether the studio is really on air, which is confusing next to a light of your own.
+- **Narrow window**: the settings and full-screen buttons always stay in view; the date, the name and the shortcut buttons give way first.
+- Thanks to Paul, for the careful testing.
+- Tests: 157 unit tests, plus the end-to-end run on the real app, now also with nine lights in three layouts and four window sizes, steady tiles, a tall REC window and a narrow header.
+
 ## 26.12.1 — 2026-12-08
 
 - **Studio lights** (Settings → Lights, **off by default**): lights on the Dashboard that follow a signal from the studio, such as ON AIR, Mic Live, phone lines or a door bell. Each light has a text, an optional **text shown while it is off** (for example "Welcome to Studio 1"), an icon, a colour (nine to choose from, and optionally another colour while the light is off), and one thing to follow: a **button of a gamepad** or of a USB "joystick buttons" interface (Windows shows these as a game controller; press *Choose*, then the button, or type the button number), a **MIDI note or controller**, the **MicTime audio level**, or nothing (a fixed message). A contact that is closed while the light must be off can be inverted. Up to 12 lights; the brightness of a light that is off is yours to set, so the screen shows which lights exist.

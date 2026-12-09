@@ -55,10 +55,10 @@ En *Ajustes → Indicadores* (**apagados por defecto**) activas indicadores en e
 
 - un **texto** y, si quieres, un **texto apagado** (por ejemplo "Welcome to Studio 1");
 - un **icono**, un **color** (nueve a elegir) y, si quieres, un **color apagado** (por ejemplo rojo con Mic Live encendido, verde apagado);
-- una señal que **seguir**: un **botón de un gamepad** (una interfaz USB de "joystick buttons" aparece como mando de juego: pulsa *Elegir* y luego el botón), una **nota o un controlador MIDI** (pulsa *Elegir* y luego envía el mensaje), el **nivel de audio de MicTime** (necesita MicTime activado y su entrada de audio elegida), o nada, para un mensaje fijo;
+- una señal que **seguir**: un **botón de un gamepad** (una interfaz USB de "joystick buttons" aparece como mando de juego: escribe el número del botón, o pulsa *Elegir* y luego el botón), una **nota o un controlador MIDI** (pulsa *Elegir* y luego envía el mensaje), el **nivel de audio de MicTime** (necesita MicTime activado y su entrada de audio elegida), o nada, para un mensaje fijo;
 - *Contacto cerrado = apagado*, para un contacto normalmente cerrado.
 
-El indicador está encendido mientras el botón está pulsado. El botón *Probar* muestra un indicador encendido un momento. Elige la disposición: **junto a la esfera**, **debajo de la esfera** o **solo indicadores** (sin esfera, para una pantalla pequeña sobre una puerta); junto a la esfera y solo indicadores ocupan el lugar de los titulares y del tiempo. Puedes tener hasta 12 indicadores y eliges cuánto brilla uno apagado. El sistema solo informa de un gamepad cuando se ha pulsado uno de sus botones. No se escucha nada mientras los indicadores están apagados, y el sistema permite MIDI solo mientras están encendidos. Los indicadores son una ayuda para quien está en el estudio, no una señal de seguridad.
+El indicador está encendido mientras el botón está pulsado. El botón *Probar* muestra un indicador encendido un momento. Elige la disposición: **junto a la esfera**, **debajo de la esfera** o **solo indicadores** (sin esfera, para una pantalla pequeña sobre una puerta); junto a la esfera y solo indicadores ocupan el lugar de los titulares y del tiempo. Puedes tener hasta 12 indicadores y eliges cuánto brilla uno apagado. Con muchos indicadores, o con una ventana pequeña, el texto se hace más pequeño para que quepan todos; si aun así no caben, se desplazan. Con una ventana alta, los indicadores junto a la esfera pasan debajo de ella. El sistema solo informa de un gamepad cuando se ha pulsado uno de sus botones. No se escucha nada mientras los indicadores están apagados, y el sistema permite MIDI solo mientras están encendidos. Los indicadores son una ayuda para quien está en el estudio, no una señal de seguridad.
 
 ## Tus botones y tu logo
 
@@ -68,7 +68,7 @@ El indicador está encendido mientras el botón está pulsado. El botón *Probar
 
 ## Ajustes
 
-Pulsa `S` o el botón de ajustes. Los ajustes están en pestañas, entre ellas General (idioma, tema, formato de hora, zona horaria, siempre visible, solo reloj, mantener la pantalla encendida, logo), las secciones de stopsets, eventos, feeds, tiempo y botones, MicTime, Actualizaciones, Copia de seguridad y Ayuda e información.
+Pulsa `S` o el botón de ajustes. Los ajustes están en pestañas, entre ellas General (idioma, tema, formato de hora, zona horaria, siempre visible, solo reloj, el recuadro ON AIR de la esfera, mantener la pantalla encendida, logo), las secciones de stopsets, eventos, feeds, tiempo y botones, MicTime, Actualizaciones, Copia de seguridad y Ayuda e información.
 
 **Copia de seguridad** (*Ajustes → Copia de seguridad*): *Exportar* guarda toda la configuración (ajustes, programas, botones, feeds, ciudades, eventos, programaciones, y el temporizador MicTime con sus mensajes MIDI, teclas, programas y colores) como `g-clock-backup-AAAA-MM-DD.json`. Al importar eliges entre **sustituir todo** y **añadir solo lo que falta**. El archivo no contiene contraseñas ni claves: la app no usa ninguna.
 
