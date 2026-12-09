@@ -6,10 +6,12 @@
   - **Many lights, any window size.** The text of the lights now gets smaller when there are many of them for the room they have, so none is cut at the top or the bottom (it used to crop the first and the last); if even the smallest size does not fit, the lights scroll. With a window that is tall, the lights beside the dial now go **under the dial** and use the room, instead of leaving half of the window empty. The same empty half in **REC**, in **Clock only** and in **lights only** on a tall window is gone too.
   - **Lights no longer jump.** A light is as big as the longer of its two texts, so switching a light on or off no longer moves the others by a pixel, nor makes a row taller when a long text wraps (in the lights below the dial the clock no longer changes size either).
   - **A new light**: after picking "A gamepad button" you can type the button number straight away, or press *Choose*; before, you had to press a button of the gamepad first.
+- **New for each light** (asked for by a user): **double height** (for the light that matters most, such as Mic Live; beside and below the dial: with *lights only* all rows have the same height), **a line of its own** across the whole width, **outline while off** yes or no (no outline and no text is an invisible space that keeps the lights in line), **flashing** while on (slow or fast, and never when the system asks for reduced motion), **stay on for N seconds** after a brief contact such as a door bell, and **Move up / Move down** to change the order.
+- **A fixed text** (a light that follows nothing) and a text for "off" are now shown at full brightness, as if on; before, a fixed text without a text for "off" looked dimmed.
 - **ON AIR box on the dial**: *Settings → General → ON AIR box on the dial* switches it off. It shows the mode of the app (ON AIR / REC), not whether the studio is really on air, which is confusing next to a light of your own.
 - **Narrow window**: the settings and full-screen buttons always stay in view; the date, the name and the shortcut buttons give way first.
 - Thanks to Paul, for the careful testing.
-- Tests: 157 unit tests, plus the end-to-end run on the real app, now also with nine lights in three layouts and four window sizes, steady tiles, a tall REC window and a narrow header.
+- Tests: 158 unit tests, plus the end-to-end run on the real app, now also with nine lights in three layouts and four window sizes, steady tiles, a tall REC window and a narrow header.
 
 ## 26.12.1 — 2026-12-08
 

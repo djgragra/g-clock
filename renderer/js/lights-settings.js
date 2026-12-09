@@ -1,6 +1,6 @@
 // Settings → Lights: the switch, the layout, and the list of lights with the source of each (gamepad button, MIDI, the
 // MicTime level or nothing). Built with the same small helpers as the other pages of the settings panel.
-import { ICONS, COLORS, SOURCE_TYPES, LAYOUTS, LIGHT_LIMITS, describePad } from '../../src/lights.js';
+import { ICONS, COLORS, SOURCE_TYPES, LAYOUTS, LIGHT_LIMITS, SIZES, WIDTHS, FLASHES, describePad } from '../../src/lights.js';
 import { bindingLabel } from '../../src/trigger/index.js';
 
 const GC = window.GC;
@@ -91,6 +91,16 @@ function paintChip(chip, on) {
   chip.classList.toggle('on', on);
 }
 
+// change the order of the lights (what you see first on the screen)
+function move(id, by) {
+  const items = [...L().items];
+  const i = items.findIndex((x) => x.id === id);
+  const j = i + by;
+  if (i < 0 || j < 0 || j >= items.length) return;
+  [items[i], items[j]] = [items[j], items[i]];
+  save({ items }, true);
+}
+
 function lightCard(it, index) {
   const chip = h('span', { class: 'lt-live', role: 'status' });
   paintChip(chip, GC.lights.isOn(it.id));
@@ -102,8 +112,15 @@ function lightCard(it, index) {
     row(t('lights.icon'), select(ICONS.map((x) => [x, t('lights.icon.' + x)]), it.icon, (v) => saveItem(it.id, { icon: v }))),
     row(t('lights.color'), select(COLORS.map((x) => [x, t('lights.color.' + x)]), it.color, (v) => saveItem(it.id, { color: v }))),
     row(t('lights.offColor'), select([['', t('lights.offColor.same')], ...COLORS.map((x) => [x, t('lights.color.' + x)])], it.offColor, (v) => saveItem(it.id, { offColor: v })), t('lights.offColorHint')),
+    row(t('lights.size'), select(SIZES.map((x) => [x, t('lights.size.' + x)]), it.size, (v) => saveItem(it.id, { size: v }, true)), t('lights.sizeHint')),
+    row(t('lights.width'), select(WIDTHS.map((x) => [x, t('lights.width.' + x)]), it.width, (v) => saveItem(it.id, { width: v }, true)), t('lights.widthHint')),
+    row(t('lights.box'), check('', it.box, (v) => saveItem(it.id, { box: v }, true)), t('lights.boxHint')),
     ...sourceControls(it),
+    row(t('lights.flash'), select(FLASHES.map((x) => [x, t('lights.flash.' + x)]), it.flash, (v) => saveItem(it.id, { flash: v })), t('lights.flashHint')),
+    row(t('lights.hold'), h('input', { type: 'number', class: 'num', min: LIGHT_LIMITS.hold[0], max: LIGHT_LIMITS.hold[1], step: 1, value: it.hold, onchange: (e) => saveItem(it.id, { hold: Math.min(LIGHT_LIMITS.hold[1], Math.max(LIGHT_LIMITS.hold[0], Math.round(Number(e.target.value)) || 0)) }, true) }), t('lights.holdHint')),
     h('div', { class: 'inline-row' },
+      btn('↑ ' + t('lights.up'), () => move(it.id, -1), { disabled: index === 0 }),
+      btn('↓ ' + t('lights.down'), () => move(it.id, 1), { disabled: index === L().items.length - 1 }),
       btn(t('lights.test'), () => GC.lights.test(it.id)),
       btn(t('common.remove'), () => { GC.lights.cancelLearn(); pending.delete(it.id); save({ items: L().items.filter((x) => x.id !== it.id) }, true); })));
 }

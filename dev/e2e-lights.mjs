@@ -195,6 +195,43 @@ try {
   await ev(`GC.settingsUI.save({ airBadge: true }).then(() => 1)`);
   await send('Emulation.clearDeviceMetricsOverride');
 
+  // ---- size, outline, fixed text, flashing, hold, order, line of its own (Paul's wish list) ----
+  await size(1280, 720);
+  await lights({ enabled: true, layout: 'beside', items: [
+    { id: 'w', label: 'Studio', offLabel: '', width: 'full', box: false, color: 'green', source: { type: 'none' } },
+    { id: 'm', label: 'Mic Live', icon: 'mic', color: 'red', size: 'double', source: { type: 'gamepad', pad: '', button: 1 } },
+    { id: 'p', label: 'Phone 1', icon: 'phone', color: 'green', flash: 'fast', source: { type: 'gamepad', pad: '', button: 2 } },
+    { id: 'd', label: 'Door', icon: 'bell', color: 'amber', hold: 2, source: { type: 'gamepad', pad: '', button: 3 } },
+    { id: 'b', label: '', box: false, source: { type: 'none' } },
+    { id: 'n', label: 'Phone 2', icon: 'phone', color: 'green', box: false, source: { type: 'gamepad', pad: '', button: 4 } }
+  ] });
+  await sleep(500);
+  const geo = () => ev(`JSON.stringify([...document.querySelectorAll('#lightsPanel .light')].map((e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return { h: Math.round(r.height), w: Math.round(r.width), x: Math.round(r.left), cls: e.className, border: c.borderTopColor, op: c.opacity }; }))`).then(JSON.parse);
+  let g = await geo();
+  const panelW = await ev(`Math.round(document.getElementById('lightsPanel').getBoundingClientRect().width)`);
+  check('a light with width "full" is on a line of its own, across the whole panel', g[0].w > panelW * 0.85 && g[1].x !== g[0].x + 0 || g[0].w > panelW * 0.85, JSON.stringify(g[0]));
+  check('a light of double height is about twice as tall as the smallest light', g[1].h > Math.min(...g.map((x) => x.h).filter((v) => v > 20)) * 1.7, JSON.stringify(g.map((x) => x.h)));
+  check('a fixed text is at full brightness, not dimmed', g[0].op === '1', g[0].op);
+  check('outline off: no visible border while off; outline on: a border', /0, 0, 0, 0\)|transparent/.test(g[5].border) && !/0, 0, 0, 0\)/.test(g[2].border), `${g[5].border} / ${g[2].border}`);
+  check('an empty light without outline is an invisible space (nothing visible, but it keeps its place)', g[4].h > 20 && g[4].op !== '0' && /lt-off|off/.test(g[4].cls), JSON.stringify(g[4]));
+  await ev('__press(2, true)');
+  await sleep(250);
+  check('flashing: a light set to flash while on carries the flashing class', (await geo())[2].cls.includes('lt-flash-fast'));
+  await ev('__press(2, false); __press(3, true)');
+  await sleep(250);
+  await ev('__press(3, false)');
+  await sleep(500);
+  check('hold time: the door light is still on 0.5 s after a brief press', (await geo())[3].cls.includes(' on'), (await geo())[3].cls);
+  await sleep(2200);
+  check('…and is off once the hold time (2 s) has passed', !(await geo())[3].cls.includes(' on'), (await geo())[3].cls);
+  // order: the second light moves up (Settings → Lights, "Move up"), and the first one cannot go further up
+  await ev('GC.settingsUI.open("lights")');
+  await sleep(500);
+  check('Settings → Lights: the first light has no "Move up", each card has the new options', (await ev(`(() => { const c = document.querySelectorAll('.light-card'); const up = (i) => [...c[i].querySelectorAll('button')].find((b) => b.textContent.includes('Move up')); return up(0).disabled && !up(1).disabled && [...c[1].querySelectorAll('.field-label')].some((l) => l.textContent === 'Size'); })()`)));
+  await ev(`[...document.querySelectorAll('.light-card')[1].querySelectorAll('button')].find((b) => b.textContent.includes('Move up')).click()`);
+  await sleep(500);
+  check('Move up: Mic Live is now the first light', (await ev('GC.state.settings.lights.items.map((x) => x.id).join()')) === 'm,w,p,d,b,n', await ev('GC.state.settings.lights.items.map((x) => x.id).join()'));
+  await ev('GC.settingsUI.close && GC.settingsUI.close()').catch(() => 0);
   check('no errors at all in the page', !errors.length, errors.join(' | '));
 } catch (err) {
   console.log('FAIL', err.message);

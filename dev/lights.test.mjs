@@ -144,3 +144,17 @@ test('nine colours, and an optional colour for the off state', () => {
   assert.deepEqual(it.map((x) => x.offColor), ['green', '', '', 'white']); // '' = the same colour, dimmed
   assert.equal(COLORS.length, 9);
 });
+
+test('size, outline, hold and flash: defaults, limits, and what an older saved light keeps', () => {
+  const r = sanitizeLights({ items: [
+    { id: 'a', label: 'A', source: { type: 'none' } },
+    { id: 'b', label: 'B', offLabel: 'Welcome', source: { type: 'none' } },
+    { id: 'c', label: 'C', box: false, size: 'double', hold: 99, flash: 'fast', source: { type: 'none' } },
+    { id: 'd', label: 'D', box: 'yes', size: 'huge', width: 'full', hold: -3, flash: 'wild', source: { type: 'none' } }
+  ] }).items;
+  assert.deepEqual(r.map((x) => x.size), ['normal', 'normal', 'double', 'normal']);
+  assert.deepEqual(r.map((x) => x.box), [true, false, false, true], 'an older light has an outline unless it had a text for off');
+  assert.deepEqual(r.map((x) => x.width), ['normal', 'normal', 'normal', 'full']);
+  assert.deepEqual(r.map((x) => x.hold), [0, 0, 30, 0]);
+  assert.deepEqual(r.map((x) => x.flash), ['none', 'none', 'fast', 'none']);
+});

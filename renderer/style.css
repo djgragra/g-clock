@@ -720,7 +720,17 @@ body.fullscreen .talk-ctl, body.fullscreen .talk-pills, body.fullscreen .talk-no
 .light.lt-pink { --lt-c: #ec4899; }
 .light.on.lt-amber, .light.on.lt-white, .light.on.lt-cyan, .light.on.lt-orange { color: #10131c; }
 .light.off { background: transparent; color: var(--lt-c); opacity: var(--lt-dim, 0.25); }
-.light.off.lt-note { border-color: transparent; opacity: 1; letter-spacing: 0.02em; }
+.light.off { border-color: transparent; }
+.light.off.lt-box { border-color: var(--lt-c); }
+.light.off.lt-note { opacity: 1; letter-spacing: 0.02em; }
+.light.off.lt-note.lt-box { border-color: color-mix(in srgb, var(--lt-c) 45%, transparent); }
+.light.lt-tall { font-size: 1.3em; min-height: calc(2 * (1.2em + 1em + 4px) + 0.6em); } /* twice the height of the others, whatever the number of columns */
+.light.lt-wide { grid-column: 1 / -1; }
+@media (prefers-reduced-motion: no-preference) {
+  .light.lt-flash-slow { animation: lt-flash 1.2s step-end infinite; }
+  .light.lt-flash-fast { animation: lt-flash 0.5s step-end infinite; }
+}
+@keyframes lt-flash { 50% { opacity: 0.25; } }
 .light.empty .lt-text { display: none; }
 /* the text and, hidden, the other state's text share one cell: the tile is as big as the longer of the two, so it never changes size when the light switches */
 .lt-text { min-width: 0; overflow-wrap: anywhere; display: grid; }

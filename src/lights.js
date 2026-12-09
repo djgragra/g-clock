@@ -11,10 +11,14 @@ export const LIGHT_LIMITS = {
   offLabel: 60,
   dimPercent: [5, 60],
   button: [0, 63],
+  hold: [0, 30], // seconds a light stays on after the input has gone
   padId: 200
 };
 export const LAYOUTS = ['beside', 'below', 'only'];
 export const SOURCE_TYPES = ['none', 'gamepad', 'midi', 'mic'];
+export const SIZES = ['normal', 'double']; // a light of double height takes two rows (the one that matters most)
+export const WIDTHS = ['normal', 'full']; // full: the light is on a line of its own, across the whole width
+export const FLASHES = ['none', 'slow', 'fast']; // while on: steady, or flashing (for a phone line that rings)
 export const ICONS = ['none', 'dot', 'mic', 'phone', 'bell'];
 export const COLORS = ['red', 'green', 'amber', 'blue', 'white', 'orange', 'purple', 'cyan', 'pink'];
 
@@ -74,6 +78,12 @@ export function sanitizeLights(input, cur = defaultsLights()) {
         color: oneOf(x.color, COLORS, 'red'),
         offColor: oneOf(x.offColor, COLORS, ''), // the colour while the light is off; '' = the same colour, dimmed
         invert: bool(x.invert, false), // a contact that is closed while the light must be off
+        size: oneOf(x.size, SIZES, 'normal'),
+        width: oneOf(x.width, WIDTHS, 'normal'),
+        // the outline while the light is off; a light saved before this option keeps what it had: no outline when it has a text for "off"
+        box: bool(x.box, !text(x.offLabel, LIGHT_LIMITS.offLabel)),
+        hold: clampInt(x.hold, LIGHT_LIMITS.hold, 0), // stays on this many seconds after a brief contact ("pulse stretching")
+        flash: oneOf(x.flash, FLASHES, 'none'),
         source: normalizeSource(x.source)
       };
     });

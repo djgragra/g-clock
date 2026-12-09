@@ -15,6 +15,7 @@ let timer = null;
 let pads = []; // [{ id, buttons: [boolean] }], read at every poll
 let tiles = new Map(); // light id -> { el, text, last }
 const midiRaw = new Map(); // light id -> boolean (the last MIDI message for that light)
+const lastOn = new Map(); // light id -> when it was last really on (for the hold time)
 const testUntil = new Map(); // light id -> time (ms) until which the light is shown on, from the Test button
 let learn = null; // { kind: 'pad'|'midi', before, cb, timer }
 const midi = { access: null, error: '', inputs: [] };
@@ -90,8 +91,8 @@ function paint(force = false) {
     GC.lightsSettings?.live(it.id, on); // the Settings page shows the same state, since it covers the lights
     const shown = lightText(it, on);
     tile.text.textContent = shown;
-    const note = !on && !!it.offLabel;
-    tile.el.className = `light lt-${on ? it.color : it.offColor || it.color} ${on ? 'on' : 'off'}${note ? ' lt-note' : ''}${shown ? '' : ' empty'}${tile.withIcon ? ' has-icon' : ''}`;
+    const note = !on && (!!it.offLabel || it.source.type === 'none'); // a text for "off", or a fixed text: shown at full brightness, not dimmed
+    tile.el.className = `light lt-${on ? it.color : it.offColor || it.color} ${on ? 'on' : 'off'}${note ? ' lt-note' : ''}${shown ? '' : ' empty'}${tile.withIcon ? ' has-icon' : ''}${it.box ? ' lt-box' : ''}${it.size === 'double' ? ' lt-tall' : ''}${it.width === 'full' ? ' lt-wide' : ''}${on && it.flash !== 'none' ? ` lt-flash-${it.flash}` : ''}`;
     tile.el.setAttribute('aria-label', `${it.label}: ${on ? GC.t('lights.state.on') : GC.t('lights.state.off')}`);
   }
 }
@@ -125,7 +126,12 @@ function isOn(it) {
   else if (s.type === 'midi') raw = midiRaw.get(it.id) === true;
   else if (s.type === 'mic') raw = !!GC.talk?.signals?.audio?.open;
   else return false; // no source: a fixed message, always shown as "off"
-  return lightOn(it, raw);
+  const on = lightOn(it, raw);
+  // pulse stretching: a brief contact keeps the light on for a few seconds more
+  const now = performance.now();
+  if (on) lastOn.set(it.id, now);
+  else if (it.hold > 0 && now - (lastOn.get(it.id) ?? -Infinity) < it.hold * 1000) return true;
+  return on;
 }
 
 function poll() {
