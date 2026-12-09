@@ -724,7 +724,13 @@ body.fullscreen .talk-ctl, body.fullscreen .talk-pills, body.fullscreen .talk-no
 .light.off.lt-box { border-color: var(--lt-c); }
 .light.off.lt-note { opacity: 1; letter-spacing: 0.02em; }
 .light.off.lt-note.lt-box { border-color: color-mix(in srgb, var(--lt-c) 45%, transparent); }
-.light.lt-tall { font-size: 1.3em; min-height: calc(2 * (1.2em + 1em + 4px) + 0.6em); } /* twice the height of the others, whatever the number of columns */
+.light { font-size: calc(1em * var(--k, 1) * var(--kt, 1)); }
+.light.lt-s-small { --k: 0.75; }
+.light.lt-s-large { --k: 1.35; }
+.light.lt-s-huge { --k: 1.8; }
+.light.lt-f-text { font-family: var(--fr); font-weight: 700; }
+.light.lt-f-mono { font-family: var(--mono); font-weight: 700; letter-spacing: 0; }
+.light.lt-tall { --kt: 1.3; min-height: calc(2 * (1.2em + 1em + 4px) + 0.6em); } /* twice the height of the others, whatever the number of columns */
 .light.lt-wide { grid-column: 1 / -1; }
 @media (prefers-reduced-motion: no-preference) {
   .light.lt-flash-slow { animation: lt-flash 1.2s step-end infinite; }

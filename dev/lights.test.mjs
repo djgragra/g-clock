@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaults, sanitizeSettings, parseImport, buildExport } from '../src/schema.js';
 import {
-  defaultsLights, sanitizeLights, normalizeSource, padButtonDown, snapshotPads, newlyPressed, midiState, lightOn, lightText, describePad, samePadId, LIGHT_LIMITS, COLORS
+  defaults, sanitizeSettings, parseImport, buildExport } from '../src/schema.js';
+import {
+  defaultsLights, sanitizeLights, normalizeSource, padButtonDown, snapshotPads, newlyPressed, midiState, lightOn, lightText, describePad, samePadId, latchStep, LIGHT_LIMITS, COLORS
 } from '../src/lights.js';
 
 const pads = [
@@ -157,4 +158,23 @@ test('size, outline, hold and flash: defaults, limits, and what an older saved l
   assert.deepEqual(r.map((x) => x.width), ['normal', 'normal', 'normal', 'full']);
   assert.deepEqual(r.map((x) => x.hold), [0, 0, 30, 0]);
   assert.deepEqual(r.map((x) => x.flash), ['none', 'none', 'fast', 'none']);
+});
+
+test('latching lights: toggle, two buttons, and what a bad second button becomes', () => {
+  const pad = (...down) => [{ id: 'p', buttons: Array.from({ length: 8 }, (_, i) => down.includes(i)) }];
+  const toggle = { type: 'gamepad', pad: '', button: 1, mode: 'toggle' };
+  let on = false;
+  on = latchStep(on, toggle, pad(), pad(1)); assert.equal(on, true, 'a press switches on');
+  on = latchStep(on, toggle, pad(1), pad(1)); assert.equal(on, true, 'holding changes nothing');
+  on = latchStep(on, toggle, pad(1), pad()); assert.equal(on, true, 'letting go changes nothing');
+  on = latchStep(on, toggle, pad(), pad(1)); assert.equal(on, false, 'the next press switches off');
+  const two = { type: 'gamepad', pad: '', button: 2, mode: 'two', offButton: 3 };
+  assert.equal(latchStep(false, two, pad(), pad(2)), true);
+  assert.equal(latchStep(true, two, pad(), pad(3)), false);
+  assert.equal(latchStep(true, two, pad(), pad(2)), true);
+  assert.equal(latchStep(true, { type: 'gamepad', pad: '', button: 2 }, pad(), pad(2)), true, 'a plain light is not latched here');
+  assert.deepEqual(sanitizeLights({ items: [{ id: 'a', source: { type: 'gamepad', button: 2, mode: 'two' } }] }).items[0].source, { type: 'gamepad', pad: '', button: 2, mode: 'toggle' }, 'two without a second button is a toggle');
+  assert.deepEqual(sanitizeLights({ items: [{ id: 'a', source: { type: 'gamepad', button: 2, mode: 'two', offButton: 2 } }] }).items[0].source.mode, 'toggle');
+  assert.deepEqual(sanitizeLights({ items: [{ id: 'a', source: { type: 'gamepad', button: 2, mode: 'two', offButton: 5 } }] }).items[0].source, { type: 'gamepad', pad: '', button: 2, mode: 'two', offButton: 5 });
+  assert.deepEqual(sanitizeLights({ items: [{ id: 'a', scale: 'huge', font: 'mono', source: { type: 'none' } }, { id: 'b', scale: 'x', font: 'comic', source: { type: 'none' } }] }).items.map((x) => [x.scale, x.font]), [['huge', 'mono'], ['normal', 'display']]);
 });

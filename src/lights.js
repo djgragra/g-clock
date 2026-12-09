@@ -7,7 +7,7 @@ import { normalizeBinding, matches } from './trigger/midi.js';
 
 export const LIGHT_LIMITS = {
   items: 12,
-  label: 24,
+  label: 48, // long enough for a fixed detail such as a phone number or an e-mail address
   offLabel: 60,
   dimPercent: [5, 60],
   button: [0, 63],
@@ -19,7 +19,10 @@ export const SOURCE_TYPES = ['none', 'gamepad', 'midi', 'mic'];
 export const SIZES = ['normal', 'double']; // a light of double height takes two rows (the one that matters most)
 export const WIDTHS = ['normal', 'full']; // full: the light is on a line of its own, across the whole width
 export const FLASHES = ['none', 'slow', 'fast']; // while on: steady, or flashing (for a phone line that rings)
-export const ICONS = ['none', 'dot', 'mic', 'phone', 'bell'];
+export const ICONS = ['none', 'dot', 'mic', 'phone', 'bell', 'mail', 'chat', 'pin', 'info'];
+export const SCALES = ['small', 'normal', 'large', 'huge']; // text size of one light, on top of the size the layout gives it
+export const FONTS = ['display', 'text', 'mono']; // the three faces that come with the app (a font installed on one PC would look different on another)
+export const PAD_MODES = ['hold', 'toggle', 'two']; // follow the button while it is down | each press switches | one button on, another off
 export const COLORS = ['red', 'green', 'amber', 'blue', 'white', 'orange', 'purple', 'cyan', 'pink'];
 
 export function defaultsLights() {
@@ -45,7 +48,12 @@ export function normalizeSource(s) {
   if (type === 'gamepad') {
     const button = Number(s.button);
     if (!Number.isInteger(button) || button < LIGHT_LIMITS.button[0] || button > LIGHT_LIMITS.button[1]) return { type: 'none' };
-    return { type, pad: text(s.pad, LIGHT_LIMITS.padId), button }; // pad '' = any gamepad
+    const mode = oneOf(s.mode, PAD_MODES, 'hold');
+    const off = Number(s.offButton);
+    const offOk = Number.isInteger(off) && off >= LIGHT_LIMITS.button[0] && off <= LIGHT_LIMITS.button[1] && off !== button;
+    // a latching light needs no more than one button ("toggle"); "two" needs the second one, otherwise it is a toggle
+    const m = mode === 'two' && !offOk ? 'toggle' : mode;
+    return { type, pad: text(s.pad, LIGHT_LIMITS.padId), button, ...(m === 'hold' ? {} : { mode: m }), ...(m === 'two' ? { offButton: off } : {}) }; // pad '' = any gamepad
   }
   if (type === 'midi') {
     const binding = normalizeBinding(s.binding);
@@ -79,6 +87,8 @@ export function sanitizeLights(input, cur = defaultsLights()) {
         offColor: oneOf(x.offColor, COLORS, ''), // the colour while the light is off; '' = the same colour, dimmed
         invert: bool(x.invert, false), // a contact that is closed while the light must be off
         size: oneOf(x.size, SIZES, 'normal'),
+        scale: oneOf(x.scale, SCALES, 'normal'),
+        font: oneOf(x.font, FONTS, 'display'),
         width: oneOf(x.width, WIDTHS, 'normal'),
         // the outline while the light is off; a light saved before this option keeps what it had: no outline when it has a text for "off"
         box: bool(x.box, !text(x.offLabel, LIGHT_LIMITS.offLabel)),
@@ -102,6 +112,19 @@ export function sanitizeLights(input, cur = defaultsLights()) {
 export function padButtonDown(pads, source) {
   if (!source || source.type !== 'gamepad' || !Array.isArray(pads)) return false;
   return pads.some((p) => p && (!source.pad || samePadId(p.id, source.pad)) && p.buttons?.[source.button] === true);
+}
+
+// A light that keeps its state between presses (a macro key, a push button): `on` is the state until now, `before` and `after`
+// two snapshots of the pads. "toggle": each press switches. "two": one button switches on, the other off.
+export function latchStep(on, source, before, after) {
+  if (!source || source.type !== 'gamepad' || !source.mode) return on;
+  const pressed = (button) => padButtonDown(after, { ...source, button }) && !padButtonDown(before, { ...source, button });
+  if (source.mode === 'toggle') return pressed(source.button) ? !on : on;
+  if (source.mode === 'two') {
+    if (pressed(source.button)) return true;
+    if (pressed(source.offButton)) return false;
+  }
+  return on;
 }
 
 // Windows reports some devices with double spaces in the name ("Generic   USB  Joystick"), and a saved setting keeps the

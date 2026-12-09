@@ -1,6 +1,6 @@
 // Settings → Lights: the switch, the layout, and the list of lights with the source of each (gamepad button, MIDI, the
 // MicTime level or nothing). Built with the same small helpers as the other pages of the settings panel.
-import { ICONS, COLORS, SOURCE_TYPES, LAYOUTS, LIGHT_LIMITS, SIZES, WIDTHS, FLASHES, describePad } from '../../src/lights.js';
+import { ICONS, COLORS, SOURCE_TYPES, LAYOUTS, LIGHT_LIMITS, SIZES, WIDTHS, FLASHES, SCALES, FONTS, PAD_MODES, describePad } from '../../src/lights.js';
 import { bindingLabel } from '../../src/trigger/index.js';
 
 const GC = window.GC;
@@ -70,9 +70,25 @@ function sourceControls(it) {
       else num.value = chosen ? s.button + 1 : '';
     });
     out.push(row(t('lights.buttonNumber'), num, t('lights.buttonNumberHint')));
+    if (chosen) {
+      // how the button drives the light: while it is down, each press switches, or one button on and another off (a macro key, a push button)
+      out.push(row(t('lights.mode'), select(PAD_MODES.map((x) => [x, t('lights.mode.' + x)]), s.mode || 'hold', (v) => {
+        const { mode, offButton, ...base } = s;
+        saveItem(it.id, { source: v === 'hold' ? base : { ...base, mode: v } }, true);
+      }), t('lights.modeHint')));
+      if (s.mode === 'two') {
+        const off = h('input', { type: 'number', class: 'num', min: 1, max: LIGHT_LIMITS.button[1] + 1, step: 1, value: s.offButton + 1, 'aria-label': t('lights.offButton') });
+        off.addEventListener('change', () => {
+          const n = Math.round(Number(off.value));
+          if (Number.isFinite(n) && n >= 1 && n <= LIGHT_LIMITS.button[1] + 1 && n - 1 !== s.button) saveItem(it.id, { source: { ...s, offButton: n - 1 } }, true);
+          else off.value = s.offButton + 1;
+        });
+        out.push(row(t('lights.offButton'), off, t('lights.offButtonHint')));
+      }
+    }
   }
   if (kind === 'mic') out.push(row('', h('div', { class: 'hint', text: t('lights.mic.hint') })));
-  if (kind !== 'none') out.push(row(t('lights.invert'), check('', it.invert, (v) => saveItem(it.id, { invert: v })), t('lights.invertHint')));
+  if (kind !== 'none' && !(s.type === 'gamepad' && s.mode)) out.push(row(t('lights.invert'), check('', it.invert, (v) => saveItem(it.id, { invert: v })), t('lights.invertHint')));
   return out;
 }
 
@@ -112,6 +128,8 @@ function lightCard(it, index) {
     row(t('lights.icon'), select(ICONS.map((x) => [x, t('lights.icon.' + x)]), it.icon, (v) => saveItem(it.id, { icon: v }))),
     row(t('lights.color'), select(COLORS.map((x) => [x, t('lights.color.' + x)]), it.color, (v) => saveItem(it.id, { color: v }))),
     row(t('lights.offColor'), select([['', t('lights.offColor.same')], ...COLORS.map((x) => [x, t('lights.color.' + x)])], it.offColor, (v) => saveItem(it.id, { offColor: v })), t('lights.offColorHint')),
+    row(t('lights.scale'), select(SCALES.map((x) => [x, t('lights.scale.' + x)]), it.scale, (v) => saveItem(it.id, { scale: v }, true)), t('lights.scaleHint')),
+    row(t('lights.font'), select(FONTS.map((x) => [x, t('lights.font.' + x)]), it.font, (v) => saveItem(it.id, { font: v }, true))),
     row(t('lights.size'), select(SIZES.map((x) => [x, t('lights.size.' + x)]), it.size, (v) => saveItem(it.id, { size: v }, true)), t('lights.sizeHint')),
     row(t('lights.width'), select(WIDTHS.map((x) => [x, t('lights.width.' + x)]), it.width, (v) => saveItem(it.id, { width: v }, true)), t('lights.widthHint')),
     row(t('lights.box'), check('', it.box, (v) => saveItem(it.id, { box: v }, true)), t('lights.boxHint')),

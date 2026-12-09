@@ -7,6 +7,8 @@
   - **Lights no longer jump.** A light is as big as the longer of its two texts, so switching a light on or off no longer moves the others by a pixel, nor makes a row taller when a long text wraps (in the lights below the dial the clock no longer changes size either).
   - **A new light**: after picking "A gamepad button" you can type the button number straight away, or press *Choose*; before, you had to press a button of the gamepad first.
 - **New for each light** (asked for by a user): **double height** (for the light that matters most, such as Mic Live; beside and below the dial: with *lights only* all rows have the same height), **a line of its own** across the whole width, **outline while off** yes or no (no outline and no text is an invisible space that keeps the lights in line), **flashing** while on (slow or fast, and never when the system asks for reduced motion), **stay on for N seconds** after a brief contact such as a door bell, and **Move up / Move down** to change the order.
+- **Text size and font for each light** (small to very large; the app font, plain text or monospaced digits), and **details to show** such as a phone number, an e-mail address or a postcode: a light that follows nothing now has room for 48 characters and four new icons (envelope, speech bubble, place, information).
+- **Latching lights** for a push button or a macro key that gives only a brief press: *each press switches on / off*, or *one button on, another off*. The light starts off every time G-Clock starts.
 - **A fixed text** (a light that follows nothing) and a text for "off" are now shown at full brightness, as if on; before, a fixed text without a text for "off" looked dimmed.
 - **ON AIR box on the dial**: *Settings → General → ON AIR box on the dial* switches it off. It shows the mode of the app (ON AIR / REC), not whether the studio is really on air, which is confusing next to a light of your own.
 - **Narrow window**: the settings and full-screen buttons always stay in view; the date, the name and the shortcut buttons give way first.
@@ -22,7 +24,7 @@
 - Light texts are shown exactly as you type them, in capitals or not.
 - The Settings page shows the live on / off state of each light, since it covers the lights while you test.
 - Thanks to Paul, who suggested the lights and described how his studio uses them.
-- Tests: 157 unit tests, plus an end-to-end run on the real app with a simulated gamepad and MIDI input (`dev/e2e-lights.mjs`). A real gamepad or interface was not tried.
+- Tests: 159 unit tests, plus an end-to-end run on the real app with a simulated gamepad and MIDI input (`dev/e2e-lights.mjs`). A real gamepad or interface was not tried.
 
 ## 26.10.6 — 2026-10-24
 

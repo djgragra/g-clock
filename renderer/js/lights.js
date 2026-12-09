@@ -1,7 +1,7 @@
 // Studio lights (Settings → Lights): lights on the Dashboard that follow a gamepad button, a MIDI note or controller,
 // or the MicTime audio level. The rules (what is on, what a light shows) are in src/lights.js and unit tested; this
 // file reads the browser APIs (Gamepad, Web MIDI) and draws the tiles. Off until switched on in Settings.
-import { padButtonDown, snapshotPads, newlyPressed, midiState, lightOn, lightText } from '../../src/lights.js';
+import { padButtonDown, snapshotPads, newlyPressed, midiState, lightOn, lightText, latchStep } from '../../src/lights.js';
 import { parseMessage, learnBinding } from '../../src/trigger/index.js';
 
 const GC = window.GC;
@@ -15,6 +15,7 @@ let timer = null;
 let pads = []; // [{ id, buttons: [boolean] }], read at every poll
 let tiles = new Map(); // light id -> { el, text, last }
 const midiRaw = new Map(); // light id -> boolean (the last MIDI message for that light)
+const latched = new Map(); // light id -> on / off, for the lights that keep their state between presses (toggle, two buttons)
 const lastOn = new Map(); // light id -> when it was last really on (for the hold time)
 const testUntil = new Map(); // light id -> time (ms) until which the light is shown on, from the Test button
 let learn = null; // { kind: 'pad'|'midi', before, cb, timer }
@@ -26,6 +27,10 @@ const ICON_PATHS = {
   mic: ['M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z', 'M5 11a7 7 0 0 0 14 0', 'M12 18v3', 'M9 21h6'],
   phone: ['M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z'],
   bell: ['M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z', 'M10 21h4'],
+  mail: ['M3 6h18v12H3z', 'M3 7l9 6 9-6'],
+  chat: ['M4 5h16v11H9l-5 4z'],
+  pin: ['M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z', 'M12 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z'],
+  info: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 11v5', 'M12 8h.01'],
   dot: []
 };
 function icon(name) {
@@ -92,7 +97,7 @@ function paint(force = false) {
     const shown = lightText(it, on);
     tile.text.textContent = shown;
     const note = !on && (!!it.offLabel || it.source.type === 'none'); // a text for "off", or a fixed text: shown at full brightness, not dimmed
-    tile.el.className = `light lt-${on ? it.color : it.offColor || it.color} ${on ? 'on' : 'off'}${note ? ' lt-note' : ''}${shown ? '' : ' empty'}${tile.withIcon ? ' has-icon' : ''}${it.box ? ' lt-box' : ''}${it.size === 'double' ? ' lt-tall' : ''}${it.width === 'full' ? ' lt-wide' : ''}${on && it.flash !== 'none' ? ` lt-flash-${it.flash}` : ''}`;
+    tile.el.className = `light lt-${on ? it.color : it.offColor || it.color} ${on ? 'on' : 'off'}${note ? ' lt-note' : ''}${shown ? '' : ' empty'}${tile.withIcon ? ' has-icon' : ''}${it.box ? ' lt-box' : ''}${it.size === 'double' ? ' lt-tall' : ''}${it.scale !== 'normal' ? ` lt-s-${it.scale}` : ''}${it.font !== 'display' ? ` lt-f-${it.font}` : ''}${it.width === 'full' ? ' lt-wide' : ''}${on && it.flash !== 'none' ? ` lt-flash-${it.flash}` : ''}`;
     tile.el.setAttribute('aria-label', `${it.label}: ${on ? GC.t('lights.state.on') : GC.t('lights.state.off')}`);
   }
 }
@@ -122,7 +127,7 @@ function isOn(it) {
   if ((testUntil.get(it.id) || 0) > performance.now()) return true;
   const s = it.source;
   let raw = false;
-  if (s.type === 'gamepad') raw = padButtonDown(pads, s);
+  if (s.type === 'gamepad') raw = s.mode ? latched.get(it.id) === true : padButtonDown(pads, s);
   else if (s.type === 'midi') raw = midiRaw.get(it.id) === true;
   else if (s.type === 'mic') raw = !!GC.talk?.signals?.audio?.open;
   else return false; // no source: a fixed message, always shown as "off"
@@ -142,7 +147,10 @@ function poll() {
     learn.before = pads;
     if (hit) finishLearn(hit);
   }
-  if (cfg?.enabled) paint();
+  if (cfg?.enabled) {
+    for (const it of cfg.items) if (it.source.mode) latched.set(it.id, latchStep(latched.get(it.id) === true, it.source, before, pads));
+    paint();
+  }
 }
 
 // ---- Web MIDI (opened only when a light uses it, or while a button is being learned) ----

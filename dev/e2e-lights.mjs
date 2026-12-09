@@ -155,7 +155,7 @@ try {
   // an imported file with lights is checked like everything else
   const kept = await ev(`GC.settingsUI.save({ lights: { items: [{ label: 'x'.repeat(100), color: 'neon', icon: 'rocket', source: { type: 'gamepad', button: 999 } }] } }).then((p) => JSON.stringify(GC.state.settings.lights.items[0]))`);
   const it = JSON.parse(kept);
-  check('a bad light is cleaned by the main process', it.label.length === 24 && it.color === 'red' && it.icon === 'none' && it.source.type === 'none', kept);
+  check('a bad light is cleaned by the main process', it.label.length === 48 && it.color === 'red' && it.icon === 'none' && it.source.type === 'none', kept);
   // ---- layout: many lights, odd window sizes, steady tiles (Paul's second round) ----
   const size = async (w, h) => { await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(500); };
   const nine = ['ON AIR', 'Mic Live', 'Phone Line 1', 'Phone Line 2', 'Doorbell', 'hello', 'xxxx', 'yyyy', 'zzzz'].map((label, i) => ({ id: `n${i}`, label, offLabel: i === 0 ? 'Welcome to Studio 1 (it is safe to talk!)' : '', icon: i === 5 ? 'none' : ['dot', 'mic', 'phone', 'phone', 'bell', 'none', 'dot', 'dot', 'dot'][i], color: i === 5 ? 'blue' : 'red', source: { type: 'gamepad', pad: '', button: i } }));
@@ -232,6 +232,33 @@ try {
   await sleep(500);
   check('Move up: Mic Live is now the first light', (await ev('GC.state.settings.lights.items.map((x) => x.id).join()')) === 'm,w,p,d,b,n', await ev('GC.state.settings.lights.items.map((x) => x.id).join()'));
   await ev('GC.settingsUI.close && GC.settingsUI.close()').catch(() => 0);
+  // ---- latching lights, details, text size and font ----
+  await ev('document.getElementById("settingsContent") && GC.settingsUI.isOpen() && GC.settingsUI.close && GC.settingsUI.close()').catch(() => 0);
+  await lights({ enabled: true, layout: 'below', items: [
+    { id: 't', label: 'Toggle', color: 'green', source: { type: 'gamepad', pad: '', button: 0, mode: 'toggle' } },
+    { id: 'u', label: 'Two', color: 'red', source: { type: 'gamepad', pad: '', button: 1, mode: 'two', offButton: 2 } },
+    { id: 'i', label: 'studio@example.org', icon: 'mail', scale: 'small', font: 'mono', source: { type: 'none' } },
+    { id: 'j', label: '01234 567890', icon: 'phone', scale: 'huge', font: 'text', source: { type: 'none' } }
+  ] });
+  await sleep(500);
+  const st = () => ev(`JSON.stringify([...document.querySelectorAll('#lightsPanel .light')].map((e) => ({ on: e.classList.contains('on'), cls: e.className, fs: parseFloat(getComputedStyle(e).fontSize), ff: getComputedStyle(e).fontFamily, icon: !!e.querySelector('.lt-icon') })))`).then(JSON.parse);
+  const tap = async (n) => { await ev(`__press(${n}, true)`); await sleep(200); await ev(`__press(${n}, false)`); await sleep(200); };
+  let q = await st();
+  check('latching lights start off', !q[0].on && !q[1].on);
+  await tap(0);
+  check('toggle: a brief press switches the light on and it stays on', (await st())[0].on);
+  await tap(0);
+  check('toggle: the next press switches it off', !(await st())[0].on);
+  await tap(1);
+  check('two buttons: the first switches on and stays on', (await st())[1].on);
+  await tap(1);
+  check('two buttons: pressing the first again changes nothing', (await st())[1].on);
+  await tap(2);
+  check('two buttons: the other one switches off', !(await st())[1].on);
+  q = await st();
+  check('a detail: small mono text with an envelope, and a very large plain one, are different sizes and fonts', q[2].fs < q[3].fs * 0.6 && q[2].icon && /lt-f-mono/.test(q[2].cls) && /lt-f-text/.test(q[3].cls) && q[2].ff !== q[3].ff, JSON.stringify(q.slice(2)));
+  check('a fixed detail is shown in full (not cut at 24 characters)', (await ev(`[...document.querySelectorAll('#lightsPanel .lt-now')].some((e) => e.textContent === 'studio@example.org')`)));
+
   check('no errors at all in the page', !errors.length, errors.join(' | '));
 } catch (err) {
   console.log('FAIL', err.message);
