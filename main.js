@@ -20,6 +20,7 @@ import { createLogger } from './src/logs.js';
 import { buildSupportInfo } from './src/support.js';
 import { resolveLanguage, resolveLocale, T } from './src/i18n.js';
 import { globalAllowed, toElectron, normalizeAccelerator, BINDING_NAMES } from './src/trigger/index.js';
+import { lightKeys } from './src/lights.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -176,14 +177,20 @@ let capturing = false;
 
 function applyKeys() {
   globalShortcut.unregisterAll();
-  const talk = getSettings().talk;
+  const { talk, lights } = getSettings();
   const status = { global: {}, failed: [] };
-  if (!capturing && talk.enabled && talk.key.enabled && talk.key.global) {
-    const used = new Set();
-    for (const name of BINDING_NAMES) {
-      const accel = normalizeAccelerator(talk.key.keys[name]);
-      if (!accel || !globalAllowed(accel) || used.has(accel)) continue;
-      used.add(accel);
+  if (!capturing) {
+    // the keys of MicTime and of the studio lights, each registered once (the page decides which of them a press means)
+    const wanted = new Set();
+    if (talk.enabled && talk.key.enabled && talk.key.global) {
+      for (const name of BINDING_NAMES) {
+        const accel = normalizeAccelerator(talk.key.keys[name]);
+        if (accel) wanted.add(accel);
+      }
+    }
+    if (lights.enabled) for (const accel of lightKeys(lights.items)) wanted.add(accel);
+    for (const accel of wanted) {
+      if (!globalAllowed(accel)) continue;
       let ok = false;
       try {
         ok = globalShortcut.register(toElectron(accel), () => send('event:signal', { source: 'key', accel }));
@@ -193,7 +200,7 @@ function applyKeys() {
       if (ok) status.global[accel] = true;
       else status.failed.push(accel);
     }
-    if (status.failed.length) logger.log('warn', `${status.failed.length} global shortcut(s) refused by the system`, 'talk');
+    if (status.failed.length) logger.log('warn', `${status.failed.length} global shortcut(s) refused by the system`, 'keys');
   }
   keyStatus = status;
   send('event:key-status', keyStatus);
@@ -219,7 +226,7 @@ function afterSettingsChange(prev) {
   applyWindowSettings(next);
   if (sig(prev.news) !== sig(next.news)) news.reschedule(sig(prev.news.feeds) !== sig(next.news.feeds) || prev.news.enabled !== next.news.enabled);
   if (sig(prev.weather) !== sig(next.weather)) weather.reschedule(true);
-  if (prev.talk.enabled !== next.talk.enabled || sig(prev.talk.key) !== sig(next.talk.key)) applyKeys();
+  if (prev.talk.enabled !== next.talk.enabled || sig(prev.talk.key) !== sig(next.talk.key) || prev.lights.enabled !== next.lights.enabled || sig(lightKeys(prev.lights.items)) !== sig(lightKeys(next.lights.items))) applyKeys();
 }
 
 const payload = () => ({ settings: getSettings(), lang: resolveLanguage(), locale: resolveLocale(), platform: process.platform, suggestedFeeds: SUGGESTED_FEEDS, keyStatus, talkProgramIndex: getTalkProgramIndex() });

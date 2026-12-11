@@ -4,6 +4,7 @@
 // controller, the MicTime audio level, or nothing (a fixed message). The whole feature is off until it is switched on
 // in Settings → Lights. Nothing here names a device: the user chooses what is plugged in.
 import { normalizeBinding, matches } from './trigger/midi.js';
+import { normalizeAccelerator } from './trigger/keys.js';
 
 export const LIGHT_LIMITS = {
   items: 12,
@@ -12,10 +13,12 @@ export const LIGHT_LIMITS = {
   dimPercent: [5, 60],
   button: [0, 63],
   hold: [0, 30], // seconds a light stays on after the input has gone
+  keySeconds: [1, 30], // a key that lights the light for a few seconds
   padId: 200
 };
 export const LAYOUTS = ['beside', 'below', 'only'];
-export const SOURCE_TYPES = ['none', 'gamepad', 'midi', 'mic'];
+export const SOURCE_TYPES = ['none', 'gamepad', 'midi', 'key', 'mic'];
+export const KEY_MODES = ['toggle', 'two', 'pulse']; // each press switches | one key on, another off | on for a few seconds after a press
 export const SIZES = ['normal', 'double']; // a light of double height takes two rows (the one that matters most)
 export const WIDTHS = ['normal', 'full']; // full: the light is on a line of its own, across the whole width
 export const FLASHES = ['none', 'slow', 'fast']; // while on: steady, or flashing (for a phone line that rings)
@@ -54,6 +57,15 @@ export function normalizeSource(s) {
     // a latching light needs no more than one button ("toggle"); "two" needs the second one, otherwise it is a toggle
     const m = mode === 'two' && !offOk ? 'toggle' : mode;
     return { type, pad: text(s.pad, LIGHT_LIMITS.padId), button, ...(m === 'hold' ? {} : { mode: m }), ...(m === 'two' ? { offButton: off } : {}) }; // pad '' = any gamepad
+  }
+  if (type === 'key') {
+    // a key reports only that it was pressed (never that it was released): no "while it is down"
+    const accel = normalizeAccelerator(s.accel);
+    if (!accel) return { type: 'none' };
+    const mode = oneOf(s.mode, KEY_MODES, 'toggle');
+    const off = normalizeAccelerator(s.offAccel);
+    const m = mode === 'two' && (!off || off === accel) ? 'toggle' : mode;
+    return { type, accel, mode: m, ...(m === 'two' ? { offAccel: off } : {}), ...(m === 'pulse' ? { seconds: clampInt(s.seconds, LIGHT_LIMITS.keySeconds, 5) } : {}) };
   }
   if (type === 'midi') {
     const binding = normalizeBinding(s.binding);
@@ -125,6 +137,37 @@ export function latchStep(on, source, before, after) {
     if (pressed(source.offButton)) return false;
   }
   return on;
+}
+
+// A light that follows a key. `state` is { on, until }: `on` for toggle and two keys, `until` (a time in ms) for a pulse.
+// -> the new state after the key `accel` was pressed at `now`.
+export function keyStep(state, source, accel, now) {
+  const cur = state && typeof state === 'object' ? state : { on: false, until: 0 };
+  if (!source || source.type !== 'key') return cur;
+  const a = normalizeAccelerator(accel);
+  if (!a) return cur;
+  if (source.mode === 'toggle') return a === source.accel ? { ...cur, on: !cur.on } : cur;
+  if (source.mode === 'two') {
+    if (a === source.accel) return { ...cur, on: true };
+    if (a === source.offAccel) return { ...cur, on: false };
+    return cur;
+  }
+  if (source.mode === 'pulse' && a === source.accel) return { ...cur, until: now + source.seconds * 1000 };
+  return cur;
+}
+
+// Is a light that follows a key on at `now`?
+export const keyOn = (state, source, now) => (source?.mode === 'pulse' ? (state?.until || 0) > now : state?.on === true);
+
+// The accelerators a list of lights wants (for the system to register as global shortcuts).
+export function lightKeys(items) {
+  const out = new Set();
+  for (const it of items || []) {
+    if (it?.source?.type !== 'key') continue;
+    out.add(it.source.accel);
+    if (it.source.offAccel) out.add(it.source.offAccel);
+  }
+  return [...out];
 }
 
 // Windows reports some devices with double spaces in the name ("Generic   USB  Joystick"), and a saved setting keeps the

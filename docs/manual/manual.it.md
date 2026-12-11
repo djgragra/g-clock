@@ -5,7 +5,7 @@ G-Clock è un **orologio da studio per i conduttori radiofonici**: il classico q
 ## Installazione e primo avvio
 
 Scarica l'installer per il tuo sistema dalla pagina [Releases](https://github.com/djgragra/g-clock/releases) e controllalo con `SHA256SUMS.txt`:
-`G-Clock-Setup-<V>.exe` (Windows), `G-Clock-<V>-arm64.dmg` (Mac con Apple silicon), `G-Clock-<V>.dmg` (Mac con Intel), `G-Clock-<V>.AppImage` (Linux).
+`G-Clock-Setup-<V>.exe` (Windows), `G-Clock-<V>-arm64.dmg` (Mac con Apple silicon), `G-Clock-<V>.dmg` (Mac con Intel), `G-Clock-<V>.AppImage` (Linux, x64) e `G-Clock-<V>-arm64.AppImage` (Linux su una scheda ARM a 64 bit come un Raspberry Pi 4 o 5; non ancora provata su hardware vero).
 L'app è gratuita e non ha un certificato Apple o Microsoft, quindi al primo avvio può comparire un avviso.
 
 - **Windows**: avvia l'installer. Se SmartScreen dice «Windows ha protetto il PC», clicca *Ulteriori informazioni* → *Esegui comunque*.
@@ -15,6 +15,8 @@ L'app è gratuita e non ha un certificato Apple o Microsoft, quindi al primo avv
 La lingua segue il sistema (English, Italiano, Español) e si può cambiare in *Impostazioni*. Il tema è scuro per default, con chiaro e di sistema disponibili. L'app è pensata per uno schermo largo (16:9); in una finestra alta il quadrante va in alto e i titoli sotto.
 
 ## Il quadrante da studio
+
+In *Impostazioni → Generale → Stile del quadrante* trovi un secondo quadrante, l'**orologio a LED**: un anello di 60 LED per i secondi (ogni quinto LED di un colore suo), ore e minuti al centro e i secondi anche in cifre. Scegli il colore dei LED, dei marcatori ogni 5 secondi e delle cifre, e se l'anello **si riempie** o **si svuota** con i secondi. Il tempo al prossimo stopset resta sotto le cifre. Il quadrante da studio descritto qui sotto è quello predefinito.
 
 Il quadrante a sinistra funziona come in un orologio da studio: 60 segmenti di minuto che si riempiono con il passare dell'ora (verde, arancione, rosso), con il minuto corrente che si riempie secondo per secondo. Al centro vedi il tempo che manca alla fine dell'ora, e negli ultimi minuti compare FINE ORA. Data e ora sono grandi nell'intestazione, a 24 o 12 ore e nel fuso orario che scegli in *Impostazioni → Generale*, insieme all'opzione per mostrare i secondi.
 
@@ -55,11 +57,13 @@ In *Impostazioni → Spie* (**spente di default**) attivi delle spie sulla Dashb
 
 - un **testo** e, se vuoi, un **testo da spenta** (per esempio "Welcome to Studio 1");
 - un'**icona**, un **colore** (nove tra cui scegliere) e, se vuoi, un **colore da spenta** (per esempio rosso con Mic Live accesa, verde da spenta);
-- un segnale da **seguire**: il **tasto di un gamepad** (un'interfaccia USB "joystick buttons" appare come controller di gioco: scrivi il numero del tasto, oppure premi *Scegli*, poi premi il tasto), una **nota o un controller MIDI** (premi *Scegli*, poi invia il messaggio), il **livello audio di MicTime** (serve MicTime attivo e il suo ingresso audio scelto), oppure niente, per un messaggio fisso;
+- un segnale da **seguire**: il **tasto di un gamepad** (un'interfaccia USB "joystick buttons" appare come controller di gioco: scrivi il numero del tasto, oppure premi *Scegli*, poi premi il tasto), un **tasto della tastiera** (vedi sotto), una **nota o un controller MIDI** (premi *Scegli*, poi invia il messaggio), il **livello audio di MicTime** (serve MicTime attivo e il suo ingresso audio scelto), oppure niente, per un messaggio fisso;
 - *Contatto chiuso = spenta*, per un contatto normalmente chiuso;
 - la **grandezza** (altezza doppia per la spia che conta di più), **una riga tutta per sé** a tutta larghezza, il **riquadro da spenta** (spento e senza testo è uno spazio invisibile che tiene le spie in riga), il **lampeggio** da accesa (lento o veloce; niente lampeggia quando il sistema chiede meno animazioni) e **resta accesa per N secondi** dopo un contatto breve come un campanello. *Sposta su* e *Sposta giù* cambiano l'ordine delle spie. Ogni spia ha anche una **dimensione del testo** e un **carattere** (quello dell'app, testo semplice o cifre a spaziatura fissa), e una spia che non segue niente può mostrare un dettaglio come un numero di telefono o un indirizzo e-mail (fino a 48 caratteri, con un'icona busta, fumetto, luogo o informazione). Per un pulsante o un tasto macro che dà solo una pressione breve, un tasto del gamepad può **accendere e spegnere la spia a ogni pressione**, oppure puoi usare **un tasto per accendere e un altro per spegnere**; la spia parte spenta a ogni avvio di G-Clock. Un testo fisso e un testo "da spenta" si vedono alla massima luminosità.
 
 La spia è accesa finché il tasto è premuto. Il pulsante *Prova* mostra una spia accesa per un momento. Scegli la disposizione: **accanto al quadrante**, **sotto il quadrante**, oppure **solo spie** (senza quadrante, per un piccolo schermo sopra una porta); accanto al quadrante e solo spie prendono il posto di titoli e meteo. Puoi avere fino a 12 spie e scegli quanto resta luminosa una spia da spenta. Con molte spie, o con una finestra piccola, il testo diventa più piccolo perché stiano tutte; se ancora non basta, le spie scorrono. Con una finestra alta le spie accanto al quadrante vanno sotto il quadrante. Il sistema segnala un gamepad solo dopo che è stato premuto uno dei suoi tasti. Non si ascolta niente mentre le spie sono spente, e il MIDI è consentito dal sistema solo mentre sono accese. Le spie sono un aiuto per chi è in studio, non un segnale di sicurezza.
+
+**Una spia che segue un tasto.** Scegli *Un tasto della tastiera*, premi *Scegli un tasto* e premilo. Una tastiera macro programmata per inviare **da F13 a F24** è l'ideale: nessun altro usa quei tasti. Un tasto funzione, un tasto del tastierino numerico o un tasto con Ctrl/Alt funziona da qualsiasi programma, anche con G-Clock dietro altre finestre; una semplice lettera funziona solo con G-Clock in primo piano (le impostazioni lo dicono). Un tasto segnala solo che è stato premuto, mai che è stato rilasciato, quindi la spia funziona in uno di tre modi: *ogni pressione accende / spegne*, *un tasto accende, un altro spegne*, oppure *accesa per qualche secondo dopo la pressione* (ogni nuova pressione fa ripartire il tempo). Parte spenta a ogni avvio di G-Clock. Se il sistema rifiuta un tasto perché lo usa un altro programma, le impostazioni lo dicono.
 
 ## I tuoi pulsanti e il tuo logo
 

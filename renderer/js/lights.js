@@ -1,8 +1,8 @@
 // Studio lights (Settings → Lights): lights on the Dashboard that follow a gamepad button, a MIDI note or controller,
 // or the MicTime audio level. The rules (what is on, what a light shows) are in src/lights.js and unit tested; this
 // file reads the browser APIs (Gamepad, Web MIDI) and draws the tiles. Off until switched on in Settings.
-import { padButtonDown, snapshotPads, newlyPressed, midiState, lightOn, lightText, latchStep } from '../../src/lights.js';
-import { parseMessage, learnBinding } from '../../src/trigger/index.js';
+import { padButtonDown, snapshotPads, newlyPressed, midiState, lightOn, lightText, latchStep, keyStep, keyOn } from '../../src/lights.js';
+import { parseMessage, learnBinding, acceleratorFromEvent } from '../../src/trigger/index.js';
 
 const GC = window.GC;
 const { h, $ } = GC;
@@ -16,6 +16,7 @@ let pads = []; // [{ id, buttons: [boolean] }], read at every poll
 let tiles = new Map(); // light id -> { el, text, last }
 const midiRaw = new Map(); // light id -> boolean (the last MIDI message for that light)
 const latched = new Map(); // light id -> on / off, for the lights that keep their state between presses (toggle, two buttons)
+const keyState = new Map(); // light id -> { on, until }, for the lights that follow a key
 const lastOn = new Map(); // light id -> when it was last really on (for the hold time)
 const testUntil = new Map(); // light id -> time (ms) until which the light is shown on, from the Test button
 let learn = null; // { kind: 'pad'|'midi', before, cb, timer }
@@ -128,6 +129,7 @@ function isOn(it) {
   const s = it.source;
   let raw = false;
   if (s.type === 'gamepad') raw = s.mode ? latched.get(it.id) === true : padButtonDown(pads, s);
+  else if (s.type === 'key') raw = keyOn(keyState.get(it.id), s, performance.now());
   else if (s.type === 'midi') raw = midiRaw.get(it.id) === true;
   else if (s.type === 'mic') raw = !!GC.talk?.signals?.audio?.open;
   else return false; // no source: a fixed message, always shown as "off"
@@ -213,6 +215,56 @@ function startLearn(kind, cb, ms = 15000) {
   if (kind === 'midi') { startMidi().then(attachMidi); }
 }
 
+// ---- keys: a macro keyboard sends F13-F24 (or any key), the system reports each press, even with G-Clock behind other programs ----
+function onKey(accel) {
+  if (!cfg?.enabled) return;
+  const now = performance.now();
+  for (const it of cfg.items) {
+    if (it.source.type !== 'key') continue;
+    const cur = keyState.get(it.id);
+    const next = keyStep(cur, it.source, accel, now);
+    if (next !== cur) keyState.set(it.id, next);
+    if (it.source.mode === 'pulse' && next !== cur) setTimeout(paint, it.source.seconds * 1000 + 60); // and then it goes out
+  }
+  paint();
+}
+let keyCapture = null; // { cb, fn, timer }
+function stopKeyCapture() {
+  if (!keyCapture) return;
+  clearTimeout(keyCapture.timer);
+  document.removeEventListener('keydown', keyCapture.fn, true);
+  keyCapture = null;
+  window.api.keys.capture(false); // the system shortcuts come back
+  GC.lightsSettings?.refresh();
+}
+function learnKey(cb) {
+  stopKeyCapture();
+  window.api.keys.capture(true); // while a key is chosen the system shortcuts are released, so the press reaches the page
+  const fn = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'Escape') { stopKeyCapture(); return; }
+    const accel = acceleratorFromEvent(e);
+    if (!accel) return; // only a modifier so far
+    stopKeyCapture();
+    cb(accel);
+  };
+  document.addEventListener('keydown', fn, true);
+  keyCapture = { cb, fn, timer: setTimeout(stopKeyCapture, 15000) };
+  GC.lightsSettings?.refresh();
+}
+// a shortcut the system registered was pressed
+window.api.on.signal((d) => { if (d?.source === 'key' && d.accel) onKey(d.accel); });
+// a key pressed with the window in front (when the system did not register it: a plain letter, say)
+document.addEventListener('keydown', (e) => {
+  if (keyCapture || e.repeat || !cfg?.enabled) return;
+  const tag = (e.target?.tagName || '').toUpperCase();
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  const accel = acceleratorFromEvent(e);
+  if (!accel || GC.state.keyStatus?.global?.[accel]) return;
+  if (cfg.items.some((it) => it.source.type === 'key' && (it.source.accel === accel || it.source.offAccel === accel))) onKey(accel);
+});
+
 // ---- apply the settings ----
 function configure(settings) {
   cfg = settings.lights;
@@ -224,6 +276,7 @@ function configure(settings) {
   panel.hidden = !on;
   const alive = new Set(cfg.items.map((i) => i.id));
   for (const id of [...midiRaw.keys()]) if (!alive.has(id)) midiRaw.delete(id);
+  for (const id of [...keyState.keys()]) if (!alive.has(id)) keyState.delete(id);
   if (on) {
     place(cfg.layout);
     build();
@@ -243,6 +296,9 @@ GC.lights = {
   configure,
   learnPad: (cb) => { startLearn('pad', cb); if (!timer) timer = setInterval(poll, POLL_MS); },
   learnMidi: (cb) => startLearn('midi', cb),
+  learnKey,
+  stopKeyCapture,
+  isCapturingKey: () => !!keyCapture,
   cancelLearn,
   isLearning: () => learn?.kind || '',
   isOn: (id) => tiles.get(id)?.last === true,

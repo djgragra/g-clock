@@ -12,8 +12,11 @@
 - **A fixed text** (a light that follows nothing) and a text for "off" are now shown at full brightness, as if on; before, a fixed text without a text for "off" looked dimmed.
 - **ON AIR box on the dial**: *Settings → General → ON AIR box on the dial* switches it off. It shows the mode of the app (ON AIR / REC), not whether the studio is really on air, which is confusing next to a light of your own.
 - **Narrow window**: the settings and full-screen buttons always stay in view; the date, the name and the shortcut buttons give way first.
+- **A light can follow a key** (asked for by a user with macro keyboards): *A key of the keyboard*, with *each press switches on / off*, *one key on, another off* or *on for a few seconds after a press*. It works from any program, even with G-Clock behind other windows, with function keys (a macro keyboard programmed to send F13 to F24 disturbs nothing), numpad keys or keys with Ctrl/Alt; a plain letter works only while G-Clock is in front. A key reports only the press, so there is no "while it is held down". If the system refuses a key, the settings say so.
+- **LED clock** (Settings → General → Dial style): a ring of 60 LEDs for the seconds, hours and minutes in the middle, the seconds as a number, every fifth LED in a colour of its own. Colours of the LEDs, the markers and the digits are yours to choose, and the ring can fill up or empty as the seconds pass. The studio dial stays the default.
+- **Linux on ARM** (for a Raspberry Pi 4 or 5 with a 64-bit system): a second AppImage, `G-Clock-<version>-arm64.AppImage`, and the update notice picks the right file. Built by the release, **not yet tried on real hardware**.
 - Thanks to Paul, for the careful testing.
-- Tests: 158 unit tests, plus the end-to-end run on the real app, now also with nine lights in three layouts and four window sizes, steady tiles, a tall REC window and a narrow header.
+- Tests: 162 unit tests, plus the end-to-end run on the real app, now also with nine lights in three layouts and four window sizes, steady tiles, a tall REC window and a narrow header.
 
 ## 26.12.1 — 2026-12-08
 

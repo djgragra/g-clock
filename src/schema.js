@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { defaultsTalk, sanitizeTalk } from './talk.js';
-import { defaultsLights, sanitizeLights } from './lights.js';
+import { defaultsLights, sanitizeLights, COLORS } from './lights.js';
 
 // Settings model, defaults and validation. Pure code (no Electron), so it can be unit tested.
 // Everything that comes from the renderer or from an imported JSON file goes through
@@ -71,6 +71,8 @@ export function defaults() {
     alwaysOnTop: false,
     keepAwake: false,
     clockOnly: false, // On Air view with the dial only: no headlines, ticker or weather (key C)
+    dialStyle: 'studio', // 'studio' (the 60-minute ring) | 'led' (a ring of 60 LEDs for the seconds, hours and minutes in the middle)
+    led: { ring: 'green', marks: 'red', digits: 'green', fill: 'up' }, // colours of the LED dial; 'up' = the LEDs light as the seconds pass, 'down' = they go out
     airBadge: true, // the ON AIR / REC box on the dial: it shows the mode of the app, not the studio's real on-air light
     airMode: 'onair', // 'onair' | 'rec'
     logo: null, // data: URL of a PNG/JPEG already resized to 512 px max
@@ -218,6 +220,12 @@ const SANITIZERS = {
   keepAwake: (v, cur) => bool(v, cur),
   clockOnly: (v, cur) => bool(v, cur),
   airBadge: (v, cur) => bool(v, cur),
+  dialStyle: (v, cur) => oneOf(v, ['studio', 'led'], cur),
+  led: (v, cur) => {
+    const i = v && typeof v === 'object' ? v : {};
+    const c = cur && typeof cur === 'object' ? cur : {};
+    return { ring: oneOf(i.ring, COLORS, c.ring), marks: oneOf(i.marks, COLORS, c.marks), digits: oneOf(i.digits, COLORS, c.digits), fill: oneOf(i.fill, ['up', 'down'], c.fill) };
+  },
   airMode: (v, cur) => oneOf(v, ['onair', 'rec'], cur),
   checkUpdates: (v, cur) => bool(v, cur),
   theme: (v, cur) => oneOf(v, ['dark', 'light', 'system'], cur),

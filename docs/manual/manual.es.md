@@ -5,7 +5,7 @@ G-Clock es un **reloj de estudio para locutores de radio**: la clásica esfera d
 ## Instalación y primer inicio
 
 Descarga el instalador para tu sistema desde la página de [Releases](https://github.com/djgragra/g-clock/releases) y compruébalo con `SHA256SUMS.txt`:
-`G-Clock-Setup-<V>.exe` (Windows), `G-Clock-<V>-arm64.dmg` (Mac con Apple silicon), `G-Clock-<V>.dmg` (Mac con Intel), `G-Clock-<V>.AppImage` (Linux).
+`G-Clock-Setup-<V>.exe` (Windows), `G-Clock-<V>-arm64.dmg` (Mac con Apple silicon), `G-Clock-<V>.dmg` (Mac con Intel), `G-Clock-<V>.AppImage` (Linux, x64) y `G-Clock-<V>-arm64.AppImage` (Linux en una placa ARM de 64 bits como una Raspberry Pi 4 o 5; todavía no probada en hardware real).
 La app es gratuita y no tiene certificado de Apple ni de Microsoft, así que en el primer inicio puede aparecer un aviso.
 
 - **Windows**: ejecuta el instalador. Si SmartScreen dice «Windows protegió su PC», pulsa *Más información* → *Ejecutar de todos modos*.
@@ -15,6 +15,8 @@ La app es gratuita y no tiene certificado de Apple ni de Microsoft, así que en 
 El idioma sigue el del sistema (English, Italiano, Español) y se puede cambiar en *Ajustes*. El tema es oscuro por defecto, con claro y de sistema disponibles. La app está pensada para una pantalla ancha (16:9); en una ventana alta la esfera va arriba y los titulares debajo.
 
 ## La esfera de estudio
+
+En *Ajustes → General → Estilo de la esfera* hay una segunda esfera, el **reloj LED**: un anillo de 60 LED para los segundos (cada quinto LED de un color propio), horas y minutos en el centro y los segundos también en cifras. Eliges el color de los LED, de los marcadores de 5 segundos y de las cifras, y si el anillo **se llena** o **se vacía** con los segundos. El tiempo hasta la próxima tanda sigue bajo las cifras. La esfera de estudio descrita abajo es la predeterminada.
 
 La esfera de la izquierda funciona como en un reloj de estudio: 60 segmentos de minuto que se llenan a medida que pasa la hora (verde, naranja, rojo), con el minuto actual llenándose segundo a segundo. En el centro ves el tiempo que falta para el final de la hora, y en los últimos minutos pone FIN DE HORA. La fecha y la hora van grandes en la cabecera, en 24 o 12 horas y en la zona horaria que elijas en *Ajustes → General*, junto con la opción de mostrar los segundos.
 
@@ -55,11 +57,13 @@ En *Ajustes → Indicadores* (**apagados por defecto**) activas indicadores en e
 
 - un **texto** y, si quieres, un **texto apagado** (por ejemplo "Welcome to Studio 1");
 - un **icono**, un **color** (nueve a elegir) y, si quieres, un **color apagado** (por ejemplo rojo con Mic Live encendido, verde apagado);
-- una señal que **seguir**: un **botón de un gamepad** (una interfaz USB de "joystick buttons" aparece como mando de juego: escribe el número del botón, o pulsa *Elegir* y luego el botón), una **nota o un controlador MIDI** (pulsa *Elegir* y luego envía el mensaje), el **nivel de audio de MicTime** (necesita MicTime activado y su entrada de audio elegida), o nada, para un mensaje fijo;
+- una señal que **seguir**: un **botón de un gamepad** (una interfaz USB de "joystick buttons" aparece como mando de juego: escribe el número del botón, o pulsa *Elegir* y luego el botón), una **tecla del teclado** (ver abajo), una **nota o un controlador MIDI** (pulsa *Elegir* y luego envía el mensaje), el **nivel de audio de MicTime** (necesita MicTime activado y su entrada de audio elegida), o nada, para un mensaje fijo;
 - *Contacto cerrado = apagado*, para un contacto normalmente cerrado;
 - el **tamaño** (altura doble para el indicador que más importa), **una línea para él solo** a todo el ancho, el **recuadro apagado** (desactivado y sin texto es un espacio invisible que mantiene los indicadores alineados), el **parpadeo** encendido (lento o rápido; nada parpadea cuando el sistema pide menos movimiento) y **se queda encendido N segundos** tras un contacto breve como un timbre. *Subir* y *Bajar* cambian el orden de los indicadores. Cada indicador tiene también un **tamaño de texto** y una **fuente** (la de la app, texto sencillo o cifras monoespaciadas), y un indicador que no sigue nada puede mostrar un dato como un teléfono o un correo (hasta 48 caracteres, con un icono de sobre, globo, lugar o información). Para un pulsador o una tecla macro que da solo una pulsación breve, un botón del gamepad puede **encender y apagar el indicador en cada pulsación**, o puedes usar **un botón para encender y otro para apagar**; el indicador empieza apagado cada vez que arranca G-Clock. Un texto fijo y un texto "apagado" se ven con todo el brillo.
 
 El indicador está encendido mientras el botón está pulsado. El botón *Probar* muestra un indicador encendido un momento. Elige la disposición: **junto a la esfera**, **debajo de la esfera** o **solo indicadores** (sin esfera, para una pantalla pequeña sobre una puerta); junto a la esfera y solo indicadores ocupan el lugar de los titulares y del tiempo. Puedes tener hasta 12 indicadores y eliges cuánto brilla uno apagado. Con muchos indicadores, o con una ventana pequeña, el texto se hace más pequeño para que quepan todos; si aun así no caben, se desplazan. Con una ventana alta, los indicadores junto a la esfera pasan debajo de ella. El sistema solo informa de un gamepad cuando se ha pulsado uno de sus botones. No se escucha nada mientras los indicadores están apagados, y el sistema permite MIDI solo mientras están encendidos. Los indicadores son una ayuda para quien está en el estudio, no una señal de seguridad.
+
+**Un indicador que sigue una tecla.** Elige *Una tecla del teclado*, pulsa *Elegir una tecla* y púlsala. Un teclado macro programado para enviar **de F13 a F24** es ideal: nadie más usa esas teclas. Una tecla de función, una del teclado numérico o una con Ctrl/Alt funciona desde cualquier programa, incluso con G-Clock detrás de otras ventanas; una simple letra solo funciona con G-Clock delante (los ajustes lo indican). Una tecla solo informa de que se pulsó, nunca de que se soltó, así que el indicador funciona de una de tres maneras: *cada pulsación enciende / apaga*, *una tecla enciende, otra apaga*, o *encendido unos segundos tras la pulsación* (cada nueva pulsación reinicia el tiempo). Empieza apagado cada vez que se inicia G-Clock. Si el sistema rechaza una tecla porque la usa otro programa, los ajustes lo indican.
 
 ## Tus botones y tu logo
 

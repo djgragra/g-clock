@@ -9,6 +9,7 @@ GC.settingsUI = (() => {
   const SECTIONS = ['general', 'breaks', 'events', 'timer', 'talk', 'lights', 'news', 'weather', 'buttons', 'updates', 'backup', 'about'];
   let current = 'general';
   let flash = null; // a message to show once when the Backup page is drawn again after an import
+  const LED_COLORS = ['red', 'green', 'amber', 'blue', 'white', 'orange', 'purple', 'cyan', 'pink'];
   const LIMITS = { feeds: 12, links: 8, places: 4, grids: 8, events: 20 };
 
   // ---- small builders ----
@@ -86,6 +87,13 @@ GC.settingsUI = (() => {
       row('general.language', select([['auto', t('general.langAuto')], ['en', 'English'], ['it', 'Italiano'], ['es', 'Español']], s.language, (v) => save({ language: v }, true))),
       row('general.theme', select([['dark', t('general.themeDark')], ['light', t('general.themeLight')], ['system', t('general.themeSystem')]], s.theme, (v) => save({ theme: v }, true))),
       row('general.hourFormat', select([['24', t('general.h24')], ['12', t('general.h12')]], s.hour12 ? '12' : '24', (v) => save({ hour12: v === '12' }))),
+      row('general.dialStyle', select([['studio', t('general.dialStudio')], ['led', t('general.dialLed')]], s.dialStyle, (v) => save({ dialStyle: v }, true)), 'general.dialStyleHint'),
+      ...(s.dialStyle === 'led' ? [
+        row('general.ledRing', select(LED_COLORS.map((c) => [c, t('lights.color.' + c)]), s.led.ring, (v) => save({ led: { ring: v } }))),
+        row('general.ledMarks', select(LED_COLORS.map((c) => [c, t('lights.color.' + c)]), s.led.marks, (v) => save({ led: { marks: v } }))),
+        row('general.ledDigits', select(LED_COLORS.map((c) => [c, t('lights.color.' + c)]), s.led.digits, (v) => save({ led: { digits: v } }))),
+        row('general.ledFill', select([['up', t('general.ledFillUp')], ['down', t('general.ledFillDown')]], s.led.fill, (v) => save({ led: { fill: v } })))
+      ] : []),
       row('general.seconds', check(s.showSeconds, (v) => save({ showSeconds: v }))),
       row('general.timezone', h('div', {}, tzInput, h('datalist', { id: 'tzList' }, zones.map((z) => h('option', { value: z })))), 'general.timezoneHint'),
       row('general.alwaysOnTop', check(s.alwaysOnTop, (v) => save({ alwaysOnTop: v })), 'general.alwaysOnTopHint'),

@@ -132,14 +132,15 @@ test('check: offers a newer release, ignores an older one, only this repository\
 });
 
 test('installer choice per system, Intel Macs with or without the -x64 suffix', () => {
-  const a = [{ name: 'G-Clock-26.10.3-arm64.dmg' }, { name: 'G-Clock-26.10.3.dmg' }, { name: NAME }, { name: 'G-Clock-26.10.3.AppImage' }];
+  const a = [{ name: 'G-Clock-26.10.3-arm64.dmg' }, { name: 'G-Clock-26.10.3.dmg' }, { name: NAME }, { name: 'G-Clock-26.10.3.AppImage' }, { name: 'G-Clock-26.10.3-arm64.AppImage' }];
   assert.equal(pickInstaller(a, 'win32', 'x64').name, NAME);
   assert.equal(pickInstaller(a, 'darwin', 'arm64').name, 'G-Clock-26.10.3-arm64.dmg');
   assert.equal(pickInstaller(a, 'darwin', 'x64').name, 'G-Clock-26.10.3.dmg');
   assert.equal(pickInstaller([{ name: 'G-Clock-26.10.4-x64.dmg' }], 'darwin', 'x64').name, 'G-Clock-26.10.4-x64.dmg');
   assert.equal(pickInstaller([{ name: 'G-Clock-26.10.4-x64.dmg' }], 'darwin', 'arm64'), null);
   assert.equal(pickInstaller(a, 'linux', 'x64').name, 'G-Clock-26.10.3.AppImage');
-  assert.equal(pickInstaller(a, 'linux', 'arm64'), null);
+  assert.equal(pickInstaller(a, 'linux', 'arm64').name, 'G-Clock-26.10.3-arm64.AppImage');
+  assert.equal(pickInstaller(a.slice(0, 4), 'linux', 'arm64'), null);
   assert.equal(PRODUCT, 'G-Clock');
 });
 

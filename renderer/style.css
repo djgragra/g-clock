@@ -142,6 +142,15 @@ header { min-width: 0; overflow: hidden; }
 .dial-count.blink { fill: #e84a2b; animation: blink-rec 1s step-end infinite; }
 .dial-count.now { fill: var(--over); animation: blink-rec 0.8s step-end infinite; }
 .dial-mark { font: 700 26px var(--fc); letter-spacing: 1px; }
+/* the LED dial (Settings → General → Dial style): a ring of dots for the seconds, hours:minutes and the seconds as digits */
+.led-dial .led-dot { transition: opacity 0.12s linear; }
+.led-time .hm { font: 400 168px var(--mono); }
+.led-time .pm { font: 700 34px var(--fc); letter-spacing: 0.08em; fill: var(--dim); }
+.led-dial.noseconds .led-time .hm { font-size: 190px; }
+.led-sec { font: 400 112px var(--mono); }
+.led-date { font-size: 30px; }
+.led-label { font-size: 24px; }
+.led-count { font-size: 56px; }
 path.blink { animation: blink-rec 0.9s step-end infinite; }
 
 /* ───── headlines ───── */

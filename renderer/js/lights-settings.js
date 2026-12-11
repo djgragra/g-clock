@@ -1,7 +1,7 @@
 // Settings → Lights: the switch, the layout, and the list of lights with the source of each (gamepad button, MIDI, the
 // MicTime level or nothing). Built with the same small helpers as the other pages of the settings panel.
-import { ICONS, COLORS, SOURCE_TYPES, LAYOUTS, LIGHT_LIMITS, SIZES, WIDTHS, FLASHES, SCALES, FONTS, PAD_MODES, describePad } from '../../src/lights.js';
-import { bindingLabel } from '../../src/trigger/index.js';
+import { ICONS, COLORS, SOURCE_TYPES, LAYOUTS, LIGHT_LIMITS, SIZES, WIDTHS, FLASHES, SCALES, FONTS, PAD_MODES, KEY_MODES, describePad } from '../../src/lights.js';
+import { bindingLabel, globalAllowed } from '../../src/trigger/index.js';
 
 const GC = window.GC;
 const { h } = GC;
@@ -32,6 +32,7 @@ const btn = (label, onclick, extra = {}) => h('button', { class: 'btn small', ty
 
 // A gamepad or MIDI source is only complete once a button or message has been chosen. Until then the choice lives here, in
 // the page, and the light keeps its saved source: the select shows what was picked and waits for the button.
+let captureFor = ''; // the row of the key being chosen
 const pending = new Map(); // light id -> 'gamepad' | 'midi'
 
 // the source of one light
@@ -40,6 +41,14 @@ function sourceControls(it) {
   const kind = s.type === 'none' && pending.has(it.id) ? pending.get(it.id) : s.type;
   const picker = select(SOURCE_TYPES.map((x) => [x, t('lights.src.' + x)]), kind, (v) => {
     GC.lights.cancelLearn();
+    if (v === 'key') {
+      pending.delete(it.id);
+      GC.lights.stopKeyCapture();
+      saveItem(it.id, { source: { type: 'none' } }); // nothing until a key is chosen
+      pending.set(it.id, 'key');
+      redraw();
+      return;
+    }
     if (v === 'gamepad' || v === 'midi') {
       pending.set(it.id, v);
       if (it.source.type !== 'none') saveItem(it.id, { source: { type: 'none' } }); // the old source stops driving the light
@@ -87,8 +96,27 @@ function sourceControls(it) {
       }
     }
   }
+  if (kind === 'key') {
+    const chosen = s.type === 'key';
+    const capturing = GC.lights.isCapturingKey();
+    const status = (accel) => {
+      const st = GC.state.keyStatus || { global: {}, failed: [] };
+      if (!accel) return '';
+      if (!L().enabled) return '';
+      return st.failed.includes(accel) ? t('lights.key.refused') : !globalAllowed(accel) ? t('lights.key.windowOnly') : st.global[accel] ? t('lights.key.isGlobal') : '';
+    };
+    const keyRow = (label, accel, onPick) => row(label, h('div', { class: 'inline-row' },
+      h('span', { class: 'bind-val' + (accel ? '' : ' empty'), text: capturing && captureFor === label ? t('lights.key.press') : accel || t('lights.notChosen') }),
+      capturing ? btn(t('lights.cancel'), () => { GC.lights.stopKeyCapture(); redraw(); }) : btn(t('lights.key.set'), () => { captureFor = label; GC.lights.learnKey((a) => { GC.lights.stopKeyCapture(); onPick(a); }); redraw(); })), accel ? status(accel) || t('lights.key.hint') : t('lights.key.hint'));
+    out.push(keyRow(t('lights.key.key'), chosen ? s.accel : '', (a) => { pending.delete(it.id); saveItem(it.id, { source: { ...(chosen ? s : { mode: 'toggle' }), type: 'key', accel: a } }, true); }));
+    if (chosen) {
+      out.push(row(t('lights.key.mode'), select(KEY_MODES.map((x) => [x, t('lights.key.mode.' + x)]), s.mode, (v) => saveItem(it.id, { source: { type: 'key', accel: s.accel, mode: v, ...(v === 'two' ? { offAccel: s.offAccel || '' } : {}) } }, true)), t('lights.key.modeHint')));
+      if (s.mode === 'two') out.push(keyRow(t('lights.key.off'), s.offAccel, (a) => saveItem(it.id, { source: { ...s, offAccel: a } }, true)));
+      if (s.mode === 'pulse') out.push(row(t('lights.key.seconds'), h('input', { type: 'number', class: 'num', min: LIGHT_LIMITS.keySeconds[0], max: LIGHT_LIMITS.keySeconds[1], step: 1, value: s.seconds, onchange: (e) => saveItem(it.id, { source: { ...s, seconds: Number(e.target.value) } }, true) }), t('lights.key.secondsHint')));
+    }
+  }
   if (kind === 'mic') out.push(row('', h('div', { class: 'hint', text: t('lights.mic.hint') })));
-  if (kind !== 'none' && !(s.type === 'gamepad' && s.mode)) out.push(row(t('lights.invert'), check('', it.invert, (v) => saveItem(it.id, { invert: v })), t('lights.invertHint')));
+  if (kind !== 'none' && kind !== 'key' && !(s.type === 'gamepad' && s.mode)) out.push(row(t('lights.invert'), check('', it.invert, (v) => saveItem(it.id, { invert: v })), t('lights.invertHint')));
   return out;
 }
 
@@ -167,5 +195,5 @@ GC.lightsSettings = {
   build,
   live: (id, on) => { const chip = chips.get(id); if (chip?.isConnected) paintChip(chip, on); },
   refresh: () => { if (GC.settingsUI.isOpen() && GC.settingsUI.current() === 'lights') redraw(); },
-  close: () => GC.lights?.cancelLearn()
+  close: () => { GC.lights?.cancelLearn(); GC.lights?.stopKeyCapture(); }
 };

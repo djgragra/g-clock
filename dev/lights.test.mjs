@@ -178,3 +178,57 @@ test('latching lights: toggle, two buttons, and what a bad second button becomes
   assert.deepEqual(sanitizeLights({ items: [{ id: 'a', source: { type: 'gamepad', button: 2, mode: 'two', offButton: 5 } }] }).items[0].source, { type: 'gamepad', pad: '', button: 2, mode: 'two', offButton: 5 });
   assert.deepEqual(sanitizeLights({ items: [{ id: 'a', scale: 'huge', font: 'mono', source: { type: 'none' } }, { id: 'b', scale: 'x', font: 'comic', source: { type: 'none' } }] }).items.map((x) => [x.scale, x.font]), [['huge', 'mono'], ['normal', 'display']]);
 });
+
+// ---- lights that follow a key ----
+import { keyStep as _keyStep, keyOn as _keyOn, lightKeys as _lightKeys, normalizeSource as _norm, sanitizeLights as _san, KEY_MODES as _KM } from '../src/lights.js';
+
+test('key source: normalised, with the mode and what it needs', () => {
+  assert.deepEqual(_norm({ type: 'key', accel: 'f13' }), { type: 'key', accel: 'F13', mode: 'toggle' });
+  assert.deepEqual(_norm({ type: 'key', accel: 'F13', mode: 'two', offAccel: 'f14' }), { type: 'key', accel: 'F13', mode: 'two', offAccel: 'F14' });
+  // two keys without a different second key is a toggle
+  assert.equal(_norm({ type: 'key', accel: 'F13', mode: 'two' }).mode, 'toggle');
+  assert.equal(_norm({ type: 'key', accel: 'F13', mode: 'two', offAccel: 'F13' }).mode, 'toggle');
+  assert.deepEqual(_norm({ type: 'key', accel: 'F15', mode: 'pulse', seconds: 99 }), { type: 'key', accel: 'F15', mode: 'pulse', seconds: 30 });
+  assert.equal(_norm({ type: 'key', accel: 'F15', mode: 'pulse' }).seconds, 5);
+  // "while it is down" does not exist for a key; nonsense falls back
+  assert.equal(_norm({ type: 'key', accel: 'F15', mode: 'hold' }).mode, 'toggle');
+  assert.deepEqual(_norm({ type: 'key', accel: 'nonsense' }), { type: 'none' });
+  assert.deepEqual(_norm({ type: 'key' }), { type: 'none' });
+  assert.deepEqual(_KM, ['toggle', 'two', 'pulse']);
+});
+
+test('keyStep: toggle, two keys and pulse', () => {
+  const tg = _norm({ type: 'key', accel: 'F13' });
+  let s = _keyStep(undefined, tg, 'F13', 0);
+  assert.equal(_keyOn(s, tg, 0), true);
+  s = _keyStep(s, tg, 'F14', 0); // another key: nothing
+  assert.equal(_keyOn(s, tg, 0), true);
+  s = _keyStep(s, tg, 'f13', 0);
+  assert.equal(_keyOn(s, tg, 0), false);
+  const two = _norm({ type: 'key', accel: 'F13', mode: 'two', offAccel: 'F14' });
+  s = _keyStep(undefined, two, 'F13', 0);
+  s = _keyStep(s, two, 'F13', 0); // a second press of the same key stays on
+  assert.equal(_keyOn(s, two, 0), true);
+  s = _keyStep(s, two, 'F14', 0);
+  assert.equal(_keyOn(s, two, 0), false);
+  const pu = _norm({ type: 'key', accel: 'F15', mode: 'pulse', seconds: 3 });
+  s = _keyStep(undefined, pu, 'F15', 1000);
+  assert.equal(_keyOn(s, pu, 1000), true);
+  assert.equal(_keyOn(s, pu, 3999), true);
+  assert.equal(_keyOn(s, pu, 4001), false);
+  s = _keyStep(s, pu, 'F15', 3500); // a new press starts the time again
+  assert.equal(_keyOn(s, pu, 6000), true);
+  assert.equal(_keyOn(s, pu, 6501), false);
+  // not a key source: unchanged
+  assert.deepEqual(_keyStep({ on: true, until: 0 }, { type: 'none' }, 'F13', 0), { on: true, until: 0 });
+});
+
+test('lightKeys: every key the lights use, once', () => {
+  const lights = _san({ enabled: true, items: [
+    { label: 'a', source: { type: 'key', accel: 'F13', mode: 'two', offAccel: 'F14' } },
+    { label: 'b', source: { type: 'key', accel: 'F13' } },
+    { label: 'c', source: { type: 'gamepad', button: 1 } }
+  ] });
+  assert.deepEqual(_lightKeys(lights.items).sort(), ['F13', 'F14']);
+  assert.deepEqual(_lightKeys([]), []);
+});
