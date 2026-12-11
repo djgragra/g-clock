@@ -1,6 +1,6 @@
 // Settings → Lights: the switch, the layout, and the list of lights with the source of each (gamepad button, MIDI, the
 // MicTime level or nothing). Built with the same small helpers as the other pages of the settings panel.
-import { ICONS, COLORS, SOURCE_TYPES, LAYOUTS, LIGHT_LIMITS, SIZES, WIDTHS, FLASHES, SCALES, FONTS, PAD_MODES, KEY_MODES, describePad } from '../../src/lights.js';
+import { ICONS, OFF_ICONS, COLORS, SOURCE_TYPES, LAYOUTS, LIGHT_LIMITS, SIZES, WIDTHS, FLASHES, SCALES, FONTS, PAD_MODES, KEY_MODES, describePad } from '../../src/lights.js';
 import { bindingLabel, globalAllowed } from '../../src/trigger/index.js';
 
 const GC = window.GC;
@@ -32,6 +32,7 @@ const btn = (label, onclick, extra = {}) => h('button', { class: 'btn small', ty
 
 // A gamepad or MIDI source is only complete once a button or message has been chosen. Until then the choice lives here, in
 // the page, and the light keeps its saved source: the select shows what was picked and waits for the button.
+const pendingKeyMode = new Map(); // light id -> 'two', while the second key is not chosen yet
 let captureFor = ''; // the row of the key being chosen
 const pending = new Map(); // light id -> 'gamepad' | 'midi'
 
@@ -83,7 +84,9 @@ function sourceControls(it) {
       // how the button drives the light: while it is down, each press switches, or one button on and another off (a macro key, a push button)
       out.push(row(t('lights.mode'), select(PAD_MODES.map((x) => [x, t('lights.mode.' + x)]), s.mode || 'hold', (v) => {
         const { mode, offButton, ...base } = s;
-        saveItem(it.id, { source: v === 'hold' ? base : { ...base, mode: v } }, true);
+        // "one button on, another off" needs a second button: the next number (or the one before when this is the last), to be changed
+        const other = s.button + 1 <= LIGHT_LIMITS.button[1] ? s.button + 1 : s.button - 1;
+        saveItem(it.id, { source: v === 'hold' ? base : v === 'two' ? { ...base, mode: v, offButton: other } : { ...base, mode: v } }, true);
       }), t('lights.modeHint')));
       if (s.mode === 'two') {
         const off = h('input', { type: 'number', class: 'num', min: 1, max: LIGHT_LIMITS.button[1] + 1, step: 1, value: s.offButton + 1, 'aria-label': t('lights.offButton') });
@@ -110,8 +113,14 @@ function sourceControls(it) {
       capturing ? btn(t('lights.cancel'), () => { GC.lights.stopKeyCapture(); redraw(); }) : btn(t('lights.key.set'), () => { captureFor = label; GC.lights.learnKey((a) => { GC.lights.stopKeyCapture(); onPick(a); }); redraw(); })), accel ? status(accel) || t('lights.key.hint') : t('lights.key.hint'));
     out.push(keyRow(t('lights.key.key'), chosen ? s.accel : '', (a) => { pending.delete(it.id); saveItem(it.id, { source: { ...(chosen ? s : { mode: 'toggle' }), type: 'key', accel: a } }, true); }));
     if (chosen) {
-      out.push(row(t('lights.key.mode'), select(KEY_MODES.map((x) => [x, t('lights.key.mode.' + x)]), s.mode, (v) => saveItem(it.id, { source: { type: 'key', accel: s.accel, mode: v, ...(v === 'two' ? { offAccel: s.offAccel || '' } : {}) } }, true)), t('lights.key.modeHint')));
-      if (s.mode === 'two') out.push(keyRow(t('lights.key.off'), s.offAccel, (a) => saveItem(it.id, { source: { ...s, offAccel: a } }, true)));
+      // "one key on, another off" is complete only when the second key is chosen: until then the choice waits in the page
+      const shownMode = pendingKeyMode.get(it.id) || s.mode;
+      out.push(row(t('lights.key.mode'), select(KEY_MODES.map((x) => [x, t('lights.key.mode.' + x)]), shownMode, (v) => {
+        if (v === 'two' && !s.offAccel) { pendingKeyMode.set(it.id, 'two'); redraw(); return; }
+        pendingKeyMode.delete(it.id);
+        saveItem(it.id, { source: { type: 'key', accel: s.accel, mode: v, ...(v === 'two' ? { offAccel: s.offAccel } : {}) } }, true);
+      }), t('lights.key.modeHint')));
+      if (shownMode === 'two') out.push(keyRow(t('lights.key.off'), s.offAccel, (a) => { pendingKeyMode.delete(it.id); saveItem(it.id, { source: { type: 'key', accel: s.accel, mode: 'two', offAccel: a } }, true); }));
       if (s.mode === 'pulse') out.push(row(t('lights.key.seconds'), h('input', { type: 'number', class: 'num', min: LIGHT_LIMITS.keySeconds[0], max: LIGHT_LIMITS.keySeconds[1], step: 1, value: s.seconds, onchange: (e) => saveItem(it.id, { source: { ...s, seconds: Number(e.target.value) } }, true) }), t('lights.key.secondsHint')));
     }
   }
@@ -154,6 +163,7 @@ function lightCard(it, index) {
     row(t('lights.label'), textInput(it.label, LIGHT_LIMITS.label, (v) => saveItem(it.id, { label: v }, true), { placeholder: t('lights.labelPh') })),
     row(t('lights.offLabel'), textInput(it.offLabel, LIGHT_LIMITS.offLabel, (v) => saveItem(it.id, { offLabel: v })), t('lights.offLabelHint')),
     row(t('lights.icon'), select(ICONS.map((x) => [x, t('lights.icon.' + x)]), it.icon, (v) => saveItem(it.id, { icon: v }))),
+    row(t('lights.offIcon'), select(OFF_ICONS.map((x) => [x, t('lights.icon.' + x)]), it.offIcon, (v) => saveItem(it.id, { offIcon: v }, true)), t('lights.offIconHint')),
     row(t('lights.color'), select(COLORS.map((x) => [x, t('lights.color.' + x)]), it.color, (v) => saveItem(it.id, { color: v }))),
     row(t('lights.offColor'), select([['', t('lights.offColor.same')], ...COLORS.map((x) => [x, t('lights.color.' + x)])], it.offColor, (v) => saveItem(it.id, { offColor: v })), t('lights.offColorHint')),
     row(t('lights.scale'), select(SCALES.map((x) => [x, t('lights.scale.' + x)]), it.scale, (v) => saveItem(it.id, { scale: v }, true)), t('lights.scaleHint')),

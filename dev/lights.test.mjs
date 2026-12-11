@@ -232,3 +232,16 @@ test('lightKeys: every key the lights use, once', () => {
   assert.deepEqual(_lightKeys(lights.items).sort(), ['F13', 'F14']);
   assert.deepEqual(_lightKeys([]), []);
 });
+
+test('icon while off and the "fill the box" size', () => {
+  const l = sanitizeLights({ items: [
+    { label: 'a', icon: 'mic', source: { type: 'none' } },
+    { label: 'b', icon: 'mic', offLabel: 'Welcome', source: { type: 'none' } },
+    { label: 'c', icon: 'mic', offIcon: 'none', source: { type: 'none' } },
+    { label: 'd', icon: 'mic', offLabel: 'Welcome', offIcon: 'same', scale: 'fill', source: { type: 'none' } },
+    { label: 'e', icon: 'mic', offIcon: 'nonsense', scale: 'huge', source: { type: 'none' } }
+  ] });
+  assert.deepEqual(l.items.map((x) => x.offIcon), ['same', 'none', 'none', 'same', 'same']); // a light saved earlier with a text for "off" keeps showing no icon
+  assert.equal(l.items[3].scale, 'fill');
+  assert.equal(l.items[4].scale, 'huge');
+});

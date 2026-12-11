@@ -34,11 +34,11 @@ const ICON_PATHS = {
   info: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 11v5', 'M12 8h.01'],
   dot: []
 };
-function icon(name) {
+function icon(name, state) {
   if (!name || name === 'none') return null;
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('class', 'lt-icon');
+  svg.setAttribute('class', `lt-icon lt-icon-${state}`);
   svg.setAttribute('aria-hidden', 'true');
   if (name === 'dot') {
     const c = document.createElementNS(NS, 'circle');
@@ -77,8 +77,12 @@ function build() {
     const text = h('span', { class: 'lt-now' });
     const ghost = h('span', { class: 'lt-ghost', 'aria-hidden': 'true' });
     ghost.textContent = lightText(it, true).length >= lightText(it, false).length ? lightText(it, true) : lightText(it, false);
-    const el = h('div', { class: `light lt-${it.offColor || it.color} off`, role: 'status' }, icon(it.icon), h('span', { class: 'lt-text' }, text, ghost));
-    tiles.set(it.id, { el, text, last: null, withIcon: it.icon !== 'none' });
+    // two icons, one for each state (a light may show an icon only while it is on, or another one while it is off)
+    const iconOn = icon(it.icon, 'on');
+    const offName = it.offIcon === 'same' ? it.icon : it.offIcon;
+    const iconOff = icon(offName, 'off');
+    const el = h('div', { class: `light lt-${it.offColor || it.color} off`, role: 'status' }, iconOn, iconOff, h('span', { class: 'lt-text' }, text, ghost));
+    tiles.set(it.id, { el, text, last: null, hasOn: !!iconOn, hasOff: !!iconOff });
     return el;
   }));
   panel.style.setProperty('--lt-dim', String(cfg.dimPercent / 100));
@@ -98,7 +102,7 @@ function paint(force = false) {
     const shown = lightText(it, on);
     tile.text.textContent = shown;
     const note = !on && (!!it.offLabel || it.source.type === 'none'); // a text for "off", or a fixed text: shown at full brightness, not dimmed
-    tile.el.className = `light lt-${on ? it.color : it.offColor || it.color} ${on ? 'on' : 'off'}${note ? ' lt-note' : ''}${shown ? '' : ' empty'}${tile.withIcon ? ' has-icon' : ''}${it.box ? ' lt-box' : ''}${it.size === 'double' ? ' lt-tall' : ''}${it.scale !== 'normal' ? ` lt-s-${it.scale}` : ''}${it.font !== 'display' ? ` lt-f-${it.font}` : ''}${it.width === 'full' ? ' lt-wide' : ''}${on && it.flash !== 'none' ? ` lt-flash-${it.flash}` : ''}`;
+    tile.el.className = `light lt-${on ? it.color : it.offColor || it.color} ${on ? 'on' : 'off'}${note ? ' lt-note' : ''}${shown ? '' : ' empty'}${(on ? tile.hasOn : tile.hasOff) ? ' has-icon' : tile.hasOn || tile.hasOff ? ' lt-pad' : ''}${it.box ? ' lt-box' : ''}${it.size === 'double' ? ' lt-tall' : ''}${it.scale !== 'normal' ? ` lt-s-${it.scale}` : ''}${it.font !== 'display' ? ` lt-f-${it.font}` : ''}${it.width === 'full' ? ' lt-wide' : ''}${on && it.flash !== 'none' ? ` lt-flash-${it.flash}` : ''}`;
     tile.el.setAttribute('aria-label', `${it.label}: ${on ? GC.t('lights.state.on') : GC.t('lights.state.off')}`);
   }
 }
@@ -116,6 +120,36 @@ export function fit() {
   for (let i = 0; i < 40 && px > MIN_PX && panel.scrollHeight > panel.clientHeight + 1; i++) {
     px = Math.max(MIN_PX, px * 0.93);
     panel.style.fontSize = `${px}px`;
+  }
+  fitFill();
+}
+// "Fill the box": the text of a light with this size is as large as its box allows (one line if it fits, widest first). With lights
+// only the boxes have a height of their own, so the text fills it; beside / below the dial only the width limits it.
+function fitFill() {
+  const panel = $('lightsPanel');
+  const stack = cfg.layout === 'only' && cfg.items.some((it) => it.scale === 'fill');
+  panel.classList.toggle('lt-fillrows', stack);
+  panel.classList.toggle('lt-stack', stack && cfg.items.every((it) => it.width === 'full'));
+  for (const it of cfg.items) {
+    if (it.scale !== 'fill') continue;
+    const tile = tiles.get(it.id);
+    if (!tile || !tile.el.clientWidth) continue;
+    const el = tile.el;
+    const box = el.querySelector('.lt-text');
+    const cs = getComputedStyle(el);
+    const padH = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) * 2;
+    const limitH = stack ? el.clientHeight - padH : Infinity;
+    const cap = Math.min(300, stack ? limitH * 0.9 : panel.clientHeight * 0.6 || 300);
+    // the width of the longer of the two texts (its own size, not that of the box) and the room kept for an icon of the other state
+    const range = document.createRange();
+    range.selectNodeContents(box.querySelector('.lt-ghost'));
+    const padEm = el.classList.contains('lt-pad') ? 1.6 : 0;
+    const fits = (px) => { el.style.fontSize = `${px}px`; return range.getBoundingClientRect().width + padEm * px <= box.clientWidth + 1 && (!stack || el.scrollHeight <= el.clientHeight + 1); };
+    let lo = 10;
+    let hi = Math.max(lo, cap);
+    if (!fits(lo)) { el.style.fontSize = `${lo}px`; continue; } // a very long text: the smallest size
+    for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+    el.style.fontSize = `${Math.floor(lo)}px`;
   }
 }
 let fitTimer = 0;

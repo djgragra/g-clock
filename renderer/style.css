@@ -754,8 +754,13 @@ body.fullscreen .talk-ctl, body.fullscreen .talk-pills, body.fullscreen .talk-no
 .lt-icon { width: 1.15em; height: 1.15em; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 :root[data-theme='light'] .light.off.lt-white { color: #5b6b86; }
 :root[data-theme='light'] .light.off.lt-amber { color: #a16207; }
-.light.lt-note .lt-icon { display: none; }
-.light.lt-note.has-icon .lt-text { padding-inline: 0.8em; } /* the room of the hidden icon (1.15em + gap) stays, so the text wraps the same way in both states */
+.light.on .lt-icon-off, .light.off .lt-icon-on { display: none; } /* one icon for each state (it may be none, or another one) */
+.light.lt-pad .lt-text { padding-inline: 0.8em; } /* the room of an icon that is only shown in the other state (1.15em + gap) stays, so the text wraps the same way in both */
+/* text size "fill the box": fitted by lights.js to the box (one line); with lights only the rows share the height, and a double-height light is two rows when all lights have a line of their own */
+.light.lt-s-fill { --k: 1; min-height: 0; }
+.light.lt-s-fill .lt-text { white-space: nowrap; overflow-wrap: normal; }
+.lights-only .lights-panel.lt-fillrows { grid-auto-rows: minmax(0, 1fr); }
+.lights-only .lights-panel.lt-stack .light.lt-tall { grid-row: span 2; --kt: 1; }
 .lt-live { display: inline-block; margin-left: 0.6em; padding: 0.1em 0.7em; border: 1px solid var(--line2); border-radius: 999px; font: 700 13px var(--fr); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); vertical-align: middle; }
 .lt-live.on { background: var(--green); border-color: var(--green); color: #06130a; }
 :root[data-theme='light'] .light.off.lt-cyan { color: #0e7490; }

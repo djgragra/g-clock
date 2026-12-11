@@ -67,6 +67,36 @@ try {
   check('Settings → Lights offers "A key of the keyboard"', hasKeyUi);
   await ev('GC.settingsUI.close && GC.settingsUI.close()');
 
+  // ---- Paul's tests of 11 December: "one button on, another off" can be selected, an icon while off, text that fills the box ----
+  await save({ lights: { enabled: true, layout: 'only', items: [
+    { id: 'g', label: 'Mic', color: 'red', icon: 'mic', source: { type: 'gamepad', pad: '', button: 3 } },
+    { id: 'k', label: 'Key', color: 'red', icon: 'mic', source: { type: 'key', accel: 'K', mode: 'toggle' } }
+  ] } });
+  await ev('GC.settingsUI.open("lights")');
+  await sleep(400);
+  const pick = (idx, value) => ev(`(() => { const sel = [...document.querySelectorAll('select')].filter((s) => [...s.options].some((o) => o.value === ${JSON.stringify(value)})); const el = sel[${idx}]; el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('change')); return 1; })()`);
+  await pick(0, 'two');
+  await sleep(400);
+  const src = (id) => ev(`JSON.stringify(GC.state.settings.lights.items.find((i) => i.id === '${id}').source)`).then(JSON.parse);
+  let sg = await src('g');
+  check('gamepad: choosing "one button on, another off" sticks, with a second button already filled in', sg.mode === 'two' && Number.isInteger(sg.offButton) && sg.offButton !== sg.button, JSON.stringify(sg));
+  await ev('GC.settingsUI.close()');
+  await save({ lights: { items: [
+    { id: 'big1', label: 'Mic Live', color: 'red', icon: 'mic', offIcon: 'none', scale: 'fill', width: 'full', size: 'double', source: { type: 'key', accel: 'K', mode: 'toggle' } },
+    { id: 'big2', label: 'On Air', color: 'green', scale: 'fill', width: 'full', size: 'double', source: { type: 'key', accel: 'L', mode: 'toggle' } }
+  ] } });
+  await sleep(600);
+  const geo = () => ev(`JSON.stringify([...document.querySelectorAll('#lightsPanel .light')].map((e) => ({ fs: parseFloat(e.style.fontSize), h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width, tw: e.querySelector('.lt-text').scrollWidth, cw: e.querySelector('.lt-text').clientWidth, icon: [...e.querySelectorAll('.lt-icon')].filter((i) => getComputedStyle(i).display !== 'none').length })))`).then(JSON.parse);
+  let gq = await geo();
+  check('fill the box: the text is much larger than the standard size and stays inside its box', gq.every((x) => x.fs > 60 && x.tw <= x.cw + 1), JSON.stringify(gq));
+  check('icon while off: an icon while on and none while off, with the same text', gq[0].icon === 0 && gq[1].icon === 0, JSON.stringify(gq.map((x) => x.icon)));
+  await press('k', 'KeyK');
+  gq = await geo();
+  check('icon while off: it appears when the light is on', gq[0].icon === 1, JSON.stringify(gq.map((x) => x.icon)));
+  await shot('fill-only');
+  await press('k', 'KeyK');
+  await save({ lights: { enabled: false } });
+
   // ---- the LED dial ----
   await save({ lights: { enabled: false }, dialStyle: 'led', led: { ring: 'green', marks: 'red', digits: 'green', fill: 'up' } });
   await sleep(800);

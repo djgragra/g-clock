@@ -23,7 +23,8 @@ export const SIZES = ['normal', 'double']; // a light of double height takes two
 export const WIDTHS = ['normal', 'full']; // full: the light is on a line of its own, across the whole width
 export const FLASHES = ['none', 'slow', 'fast']; // while on: steady, or flashing (for a phone line that rings)
 export const ICONS = ['none', 'dot', 'mic', 'phone', 'bell', 'mail', 'chat', 'pin', 'info'];
-export const SCALES = ['small', 'normal', 'large', 'huge']; // text size of one light, on top of the size the layout gives it
+export const OFF_ICONS = ['same', ...ICONS]; // the icon while the light is off: the same one, another, or none
+export const SCALES = ['small', 'normal', 'large', 'huge', 'fill']; // text size of one light, on top of the size the layout gives it; 'fill' = as large as the box allows
 export const FONTS = ['display', 'text', 'mono']; // the three faces that come with the app (a font installed on one PC would look different on another)
 export const PAD_MODES = ['hold', 'toggle', 'two']; // follow the button while it is down | each press switches | one button on, another off
 export const COLORS = ['red', 'green', 'amber', 'blue', 'white', 'orange', 'purple', 'cyan', 'pink'];
@@ -95,6 +96,8 @@ export function sanitizeLights(input, cur = defaultsLights()) {
         label: text(x.label, LIGHT_LIMITS.label),
         offLabel: text(x.offLabel, LIGHT_LIMITS.offLabel),
         icon: oneOf(x.icon, ICONS, 'none'),
+        // the icon while off; a light saved before this option keeps what it had: no icon when it has a text for "off"
+        offIcon: oneOf(x.offIcon, OFF_ICONS, text(x.offLabel, LIGHT_LIMITS.offLabel) ? 'none' : 'same'),
         color: oneOf(x.color, COLORS, 'red'),
         offColor: oneOf(x.offColor, COLORS, ''), // the colour while the light is off; '' = the same colour, dimmed
         invert: bool(x.invert, false), // a contact that is closed while the light must be off
