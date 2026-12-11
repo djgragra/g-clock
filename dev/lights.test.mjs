@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaults, sanitizeSettings, parseImport, buildExport } from '../src/schema.js';
 import {
-  defaultsLights, sanitizeLights, normalizeSource, padButtonDown, snapshotPads, newlyPressed, midiState, lightOn, lightText, describePad, samePadId, LIGHT_LIMITS, COLORS
+  defaults, sanitizeSettings, parseImport, buildExport } from '../src/schema.js';
+import {
+  defaultsLights, sanitizeLights, normalizeSource, padButtonDown, snapshotPads, newlyPressed, midiState, lightOn, lightText, describePad, samePadId, latchStep, LIGHT_LIMITS, COLORS
 } from '../src/lights.js';
 
 const pads = [
@@ -143,4 +144,104 @@ test('nine colours, and an optional colour for the off state', () => {
   assert.deepEqual(it.map((x) => x.color), ['orange', 'pink', 'purple', 'cyan']);
   assert.deepEqual(it.map((x) => x.offColor), ['green', '', '', 'white']); // '' = the same colour, dimmed
   assert.equal(COLORS.length, 9);
+});
+
+test('size, outline, hold and flash: defaults, limits, and what an older saved light keeps', () => {
+  const r = sanitizeLights({ items: [
+    { id: 'a', label: 'A', source: { type: 'none' } },
+    { id: 'b', label: 'B', offLabel: 'Welcome', source: { type: 'none' } },
+    { id: 'c', label: 'C', box: false, size: 'double', hold: 99, flash: 'fast', source: { type: 'none' } },
+    { id: 'd', label: 'D', box: 'yes', size: 'huge', width: 'full', hold: -3, flash: 'wild', source: { type: 'none' } }
+  ] }).items;
+  assert.deepEqual(r.map((x) => x.size), ['normal', 'normal', 'double', 'normal']);
+  assert.deepEqual(r.map((x) => x.box), [true, false, false, true], 'an older light has an outline unless it had a text for off');
+  assert.deepEqual(r.map((x) => x.width), ['normal', 'normal', 'normal', 'full']);
+  assert.deepEqual(r.map((x) => x.hold), [0, 0, 30, 0]);
+  assert.deepEqual(r.map((x) => x.flash), ['none', 'none', 'fast', 'none']);
+});
+
+test('latching lights: toggle, two buttons, and what a bad second button becomes', () => {
+  const pad = (...down) => [{ id: 'p', buttons: Array.from({ length: 8 }, (_, i) => down.includes(i)) }];
+  const toggle = { type: 'gamepad', pad: '', button: 1, mode: 'toggle' };
+  let on = false;
+  on = latchStep(on, toggle, pad(), pad(1)); assert.equal(on, true, 'a press switches on');
+  on = latchStep(on, toggle, pad(1), pad(1)); assert.equal(on, true, 'holding changes nothing');
+  on = latchStep(on, toggle, pad(1), pad()); assert.equal(on, true, 'letting go changes nothing');
+  on = latchStep(on, toggle, pad(), pad(1)); assert.equal(on, false, 'the next press switches off');
+  const two = { type: 'gamepad', pad: '', button: 2, mode: 'two', offButton: 3 };
+  assert.equal(latchStep(false, two, pad(), pad(2)), true);
+  assert.equal(latchStep(true, two, pad(), pad(3)), false);
+  assert.equal(latchStep(true, two, pad(), pad(2)), true);
+  assert.equal(latchStep(true, { type: 'gamepad', pad: '', button: 2 }, pad(), pad(2)), true, 'a plain light is not latched here');
+  assert.deepEqual(sanitizeLights({ items: [{ id: 'a', source: { type: 'gamepad', button: 2, mode: 'two' } }] }).items[0].source, { type: 'gamepad', pad: '', button: 2, mode: 'toggle' }, 'two without a second button is a toggle');
+  assert.deepEqual(sanitizeLights({ items: [{ id: 'a', source: { type: 'gamepad', button: 2, mode: 'two', offButton: 2 } }] }).items[0].source.mode, 'toggle');
+  assert.deepEqual(sanitizeLights({ items: [{ id: 'a', source: { type: 'gamepad', button: 2, mode: 'two', offButton: 5 } }] }).items[0].source, { type: 'gamepad', pad: '', button: 2, mode: 'two', offButton: 5 });
+  assert.deepEqual(sanitizeLights({ items: [{ id: 'a', scale: 'huge', font: 'mono', source: { type: 'none' } }, { id: 'b', scale: 'x', font: 'comic', source: { type: 'none' } }] }).items.map((x) => [x.scale, x.font]), [['huge', 'mono'], ['normal', 'display']]);
+});
+
+// ---- lights that follow a key ----
+import { keyStep as _keyStep, keyOn as _keyOn, lightKeys as _lightKeys, normalizeSource as _norm, sanitizeLights as _san, KEY_MODES as _KM } from '../src/lights.js';
+
+test('key source: normalised, with the mode and what it needs', () => {
+  assert.deepEqual(_norm({ type: 'key', accel: 'f13' }), { type: 'key', accel: 'F13', mode: 'toggle' });
+  assert.deepEqual(_norm({ type: 'key', accel: 'F13', mode: 'two', offAccel: 'f14' }), { type: 'key', accel: 'F13', mode: 'two', offAccel: 'F14' });
+  // two keys without a different second key is a toggle
+  assert.equal(_norm({ type: 'key', accel: 'F13', mode: 'two' }).mode, 'toggle');
+  assert.equal(_norm({ type: 'key', accel: 'F13', mode: 'two', offAccel: 'F13' }).mode, 'toggle');
+  assert.deepEqual(_norm({ type: 'key', accel: 'F15', mode: 'pulse', seconds: 99 }), { type: 'key', accel: 'F15', mode: 'pulse', seconds: 30 });
+  assert.equal(_norm({ type: 'key', accel: 'F15', mode: 'pulse' }).seconds, 5);
+  // "while it is down" does not exist for a key; nonsense falls back
+  assert.equal(_norm({ type: 'key', accel: 'F15', mode: 'hold' }).mode, 'toggle');
+  assert.deepEqual(_norm({ type: 'key', accel: 'nonsense' }), { type: 'none' });
+  assert.deepEqual(_norm({ type: 'key' }), { type: 'none' });
+  assert.deepEqual(_KM, ['toggle', 'two', 'pulse']);
+});
+
+test('keyStep: toggle, two keys and pulse', () => {
+  const tg = _norm({ type: 'key', accel: 'F13' });
+  let s = _keyStep(undefined, tg, 'F13', 0);
+  assert.equal(_keyOn(s, tg, 0), true);
+  s = _keyStep(s, tg, 'F14', 0); // another key: nothing
+  assert.equal(_keyOn(s, tg, 0), true);
+  s = _keyStep(s, tg, 'f13', 0);
+  assert.equal(_keyOn(s, tg, 0), false);
+  const two = _norm({ type: 'key', accel: 'F13', mode: 'two', offAccel: 'F14' });
+  s = _keyStep(undefined, two, 'F13', 0);
+  s = _keyStep(s, two, 'F13', 0); // a second press of the same key stays on
+  assert.equal(_keyOn(s, two, 0), true);
+  s = _keyStep(s, two, 'F14', 0);
+  assert.equal(_keyOn(s, two, 0), false);
+  const pu = _norm({ type: 'key', accel: 'F15', mode: 'pulse', seconds: 3 });
+  s = _keyStep(undefined, pu, 'F15', 1000);
+  assert.equal(_keyOn(s, pu, 1000), true);
+  assert.equal(_keyOn(s, pu, 3999), true);
+  assert.equal(_keyOn(s, pu, 4001), false);
+  s = _keyStep(s, pu, 'F15', 3500); // a new press starts the time again
+  assert.equal(_keyOn(s, pu, 6000), true);
+  assert.equal(_keyOn(s, pu, 6501), false);
+  // not a key source: unchanged
+  assert.deepEqual(_keyStep({ on: true, until: 0 }, { type: 'none' }, 'F13', 0), { on: true, until: 0 });
+});
+
+test('lightKeys: every key the lights use, once', () => {
+  const lights = _san({ enabled: true, items: [
+    { label: 'a', source: { type: 'key', accel: 'F13', mode: 'two', offAccel: 'F14' } },
+    { label: 'b', source: { type: 'key', accel: 'F13' } },
+    { label: 'c', source: { type: 'gamepad', button: 1 } }
+  ] });
+  assert.deepEqual(_lightKeys(lights.items).sort(), ['F13', 'F14']);
+  assert.deepEqual(_lightKeys([]), []);
+});
+
+test('icon while off and the "fill the box" size', () => {
+  const l = sanitizeLights({ items: [
+    { label: 'a', icon: 'mic', source: { type: 'none' } },
+    { label: 'b', icon: 'mic', offLabel: 'Welcome', source: { type: 'none' } },
+    { label: 'c', icon: 'mic', offIcon: 'none', source: { type: 'none' } },
+    { label: 'd', icon: 'mic', offLabel: 'Welcome', offIcon: 'same', scale: 'fill', source: { type: 'none' } },
+    { label: 'e', icon: 'mic', offIcon: 'nonsense', scale: 'huge', source: { type: 'none' } }
+  ] });
+  assert.deepEqual(l.items.map((x) => x.offIcon), ['same', 'none', 'none', 'same', 'same']); // a light saved earlier with a text for "off" keeps showing no icon
+  assert.equal(l.items[3].scale, 'fill');
+  assert.equal(l.items[4].scale, 'huge');
 });

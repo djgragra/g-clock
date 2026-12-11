@@ -20,12 +20,19 @@ GC.clock = (() => {
   const GAP = 0.016;
   const NOW_SECONDS = 10; // how long "NOW" shows at the start of a stopset minute
 
+  // the colours of the LED dial (same names as the lights)
+  const LED_HEX = { red: '#ff3b2a', green: '#2bff6a', amber: '#ffb800', blue: '#4d8dff', white: '#f2f4f8', orange: '#ff7a1a', purple: '#b469ff', cyan: '#2ee6ff', pink: '#ff5fb0' };
+  const LED_R = 318;
+
   const RED = '#e84a2b';
   const MARK_BLUE = '#3b82f6';
 
   let tz;
   let hour12 = false;
   let showSeconds = true;
+  let style = 'studio';
+  let led = { ring: 'green', marks: 'red', digits: 'green', fill: 'up' };
+  let leds = [];
   let locale = 'en';
   let dateFmt;
   let dialDateFmt;
@@ -56,12 +63,15 @@ GC.clock = (() => {
   }
 
   function build(marks) {
-    builtKey = marks.join(',');
+    builtKey = style + '|' + marks.join(',');
     const svg = GC.$('dial');
     svg.replaceChildren();
     svg.setAttribute('aria-label', GC.t('dial.aria'));
     segs = [];
     markers = [];
+    leds = [];
+    svg.classList.toggle('led-dial', style === 'led');
+    if (style === 'led') { buildLed(svg); return; }
 
     const ring = make('g');
     for (let i = 0; i < 60; i++) {
@@ -100,7 +110,50 @@ GC.clock = (() => {
     last = {};
   }
 
+  // The LED dial: 60 dots for the seconds (every fifth one in the marker colour), hours:minutes in the middle, the seconds as a number.
+  function buildLed(svg) {
+    const ring = make('g');
+    for (let i = 0; i < 60; i++) {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / 60;
+      const five = i % 5 === 0;
+      const dot = make('circle', { cx: (C + LED_R * Math.cos(a)).toFixed(1), cy: (C + LED_R * Math.sin(a)).toFixed(1), r: five ? 15 : 10, class: 'led-dot' });
+      ring.append(dot);
+      leds.push({ dot, five, lit: null });
+    }
+    svg.append(ring);
+    svg.classList.toggle('noseconds', !showSeconds);
+    el.date = make('text', { class: 'dial-date led-date', x: C, y: 175, 'text-anchor': 'middle' });
+    el.time = make('text', { class: 'dial-time led-time', x: C, y: 345, 'text-anchor': 'middle' });
+    el.hm = make('tspan', { class: 'hm' });
+    el.pm = make('tspan', { class: 'pm', dx: 10 });
+    el.time.append(el.hm, el.pm);
+    el.ss = make('text', { class: 'led-sec', x: C, y: 455, 'text-anchor': 'middle' });
+    el.label = make('text', { class: 'dial-label led-label', x: C, y: 520, 'text-anchor': 'middle' });
+    el.count = make('text', { class: 'dial-count led-count', x: C, y: 592, 'text-anchor': 'middle' });
+    el.hm.style.fill = LED_HEX[led.digits];
+    el.ss.style.fill = LED_HEX[led.digits];
+    el.hm.style.filter = `drop-shadow(0 0 10px ${LED_HEX[led.digits]}88)`;
+    svg.append(el.date, el.time, el.ss, el.label, el.count);
+    last = {};
+  }
+
+  function renderLed(second) {
+    const shown = led.fill === 'down' ? (i) => i >= second : (i) => i < second;
+    for (let i = 0; i < 60; i++) {
+      const d = leds[i];
+      const lit = shown(i);
+      if (d.lit === lit) continue;
+      d.lit = lit;
+      const colour = LED_HEX[d.five ? led.marks : led.ring];
+      d.dot.style.fill = colour;
+      d.dot.style.opacity = lit ? '1' : d.five ? '0.32' : '0.13';
+      d.dot.style.filter = lit ? `drop-shadow(0 0 6px ${colour})` : 'none';
+    }
+  }
+
   function configure(settings, loc) {
+    style = settings.dialStyle === 'led' ? 'led' : 'studio';
+    led = { ...led, ...(settings.led || {}) };
     tz = settings.timeZone === 'system' ? undefined : settings.timeZone;
     hour12 = settings.hour12;
     showSeconds = settings.showSeconds;
@@ -170,7 +223,7 @@ GC.clock = (() => {
     const z = zoned(date);
     // the schedule that applies now decides which minutes are stopsets; the ring is redrawn when they change
     const marks = cfg.enabled ? S.activeMarks(cfg, z.day, z.secOfDay).marks : [];
-    if (marks.join(',') !== builtKey) build(marks);
+    if (style + '|' + marks.join(',') !== builtKey) build(marks);
     const blink = second % 2 === 0;
 
     // header: time and date
@@ -178,7 +231,9 @@ GC.clock = (() => {
     setText(head.hDate, 'hDate', dateFmt.format(date));
 
     // ring: whole minutes behind us
-    if (last.minute !== minute) {
+    if (style === 'led') {
+      renderLed(second);
+    } else if (last.minute !== minute) {
       last.minute = minute;
       for (let i = 0; i < 60; i++) {
         if (!segs[i]) continue;
@@ -188,7 +243,7 @@ GC.clock = (() => {
       }
     }
     // the current minute fills second by second
-    if (last.sweep !== sec) {
+    if (style !== 'led' && last.sweep !== sec) {
       last.sweep = sec;
       if (segs[minute] && second > 0) {
         const a0 = M.angle(minute) + GAP;
@@ -216,7 +271,7 @@ GC.clock = (() => {
     // centre: date, time, countdown
     setText(el.date, 'date', dialDateFmt.format(date));
     setText(el.hm, 'hm', `${t.h}:${t.m}`);
-    setText(el.ss, 'ss', showSeconds ? `:${t.s}` : '');
+    setText(el.ss, 'ss', showSeconds ? (style === 'led' ? t.s : `:${t.s}`) : '');
     setText(el.pm, 'pm', t.period);
 
     let label;

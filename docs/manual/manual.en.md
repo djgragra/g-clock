@@ -5,7 +5,7 @@ G-Clock is a **studio clock for radio presenters**: the classic 60-minute dial w
 ## Install and first launch
 
 Download the installer for your system from the [Releases](https://github.com/djgragra/g-clock/releases) page and check it against `SHA256SUMS.txt`:
-`G-Clock-Setup-<V>.exe` (Windows), `G-Clock-<V>-arm64.dmg` (Mac with Apple silicon), `G-Clock-<V>.dmg` (Mac with Intel), `G-Clock-<V>.AppImage` (Linux).
+`G-Clock-Setup-<V>.exe` (Windows), `G-Clock-<V>-arm64.dmg` (Mac with Apple silicon), `G-Clock-<V>.dmg` (Mac with Intel), `G-Clock-<V>.AppImage` (Linux, x64) and `G-Clock-<V>-arm64.AppImage` (Linux on a 64-bit ARM board such as a Raspberry Pi 4 or 5; not tried on real hardware yet).
 The app is free and has no Apple or Microsoft certificate, so the first launch may show a warning.
 
 - **Windows**: run the installer. If SmartScreen says "Windows protected your PC", click *More info* → *Run anyway*.
@@ -15,6 +15,8 @@ The app is free and has no Apple or Microsoft certificate, so the first launch m
 The language follows the system (English, Italiano, Español) and can be changed in *Settings*. The theme is dark by default, with light and system available. The app is made for a wide screen (16:9); on a tall window the dial goes on top and the headlines below.
 
 ## The studio dial
+
+*Settings → General → Dial style* offers a second dial, the **LED clock**: a ring of 60 LEDs for the seconds (every fifth LED in a colour of its own), hours and minutes in the middle and the seconds as a number. You choose the colour of the LEDs, of the 5-second markers and of the digits, and whether the ring **fills up** or **empties** as the seconds pass. The time to the next stopset stays under the digits. The studio dial described below is the default.
 
 The dial on the left works as in a studio clock: 60 minute segments that fill as the hour goes by (green, orange, red), with the current minute filling second by second. In the centre you see the time left to the end of the hour, and in the last minutes it says END OF HOUR. The date and time are large in the header, in 24 or 12 hours and in any time zone you choose in *Settings → General*, together with the option to show seconds.
 
@@ -55,10 +57,13 @@ In *Settings → Lights* (**off by default**) you switch on lights on the Dashbo
 
 - a **text** and, if you want, a **text shown while it is off** (for example "Welcome to Studio 1");
 - an **icon**, a **colour** (nine to choose from) and, if you want, a **colour while it is off** (for example red while Mic Live is on, green while it is off);
-- one signal to **follow**: a **gamepad button** (a USB "joystick buttons" interface shows up as a game controller: press *Choose*, then press the button), a **MIDI note or controller** (press *Choose*, then send the message), the **MicTime audio level** (needs MicTime on and its audio input chosen), or nothing, for a fixed message;
-- *Closed contact means off*, for a contact that is normally closed.
+- one signal to **follow**: a **gamepad button** (a USB "joystick buttons" interface shows up as a game controller: type the button number, or press *Choose*, then press the button), a **key of the keyboard** (see below), a **MIDI note or controller** (press *Choose*, then send the message), the **MicTime audio level** (needs MicTime on and its audio input chosen), or nothing, for a fixed message;
+- *Closed contact means off*, for a contact that is normally closed;
+- **size** (double height for the light that matters most), **a line of its own** across the whole width, **outline while off** (off, with no text, it is an invisible space that keeps the lights in line), **flashing** while on (slow or fast; nothing flashes when the system asks for reduced motion) and **stay on for N seconds** after a brief contact such as a door bell. *Move up* and *Move down* change the order of the lights. Each light also has a **text size** and a **font** (the app font, plain text or monospaced digits), and a light that follows nothing can show a detail such as a phone number or an e-mail address (up to 48 characters, with an envelope, speech-bubble, place or information icon). For a push button or a macro key that gives only a brief press, a gamepad button can **switch the light on and off at each press**, or you can use **one button to switch on and another to switch off**; the light starts off every time G-Clock starts. A fixed text and a text for "off" are shown at full brightness.
 
-The light is on while the button is down. The *Test* button shows a light on for a moment. Choose the layout: **beside the dial**, **below the dial**, or **lights only** (no dial, for a small screen above a door); beside the dial and lights only take the place of the headlines and the weather. You can have up to 12 lights, and you set how bright a light stays while it is off. The system reports a gamepad only after one of its buttons has been pressed. Nothing is listened to while the lights are off, and MIDI is allowed by the system only while they are on. Lights are an aid for the people in the studio, not a safety signal.
+The text can be **small to very large, or *fill the box*** (as large as its box allows: the right choice for a small screen above a door, with *lights only*), and a light can have **another icon while it is off**, or none, with the same text. The light is on while the button is down. The *Test* button shows a light on for a moment. Choose the layout: **beside the dial**, **below the dial**, or **lights only** (no dial, for a small screen above a door); beside the dial and lights only take the place of the headlines and the weather. You can have up to 12 lights, and you set how bright a light stays while it is off. With many lights, or a small window, the text gets smaller so that all of them fit; if it still does not fit, the lights scroll. On a tall window the lights beside the dial go under it. The system reports a gamepad only after one of its buttons has been pressed. Nothing is listened to while the lights are off, and MIDI is allowed by the system only while they are on. Lights are an aid for the people in the studio, not a safety signal.
+
+**A light that follows a key.** Choose *A key of the keyboard*, press *Choose a key* and press it. A macro keyboard programmed to send **F13 to F24** is ideal: nothing else uses those keys. A function key, a numpad key or a key with Ctrl/Alt works from any program, even with G-Clock behind other windows; a plain letter works only while G-Clock is in front (the settings say which). A key reports only that it was pressed, never that it was released, so the light works in one of three ways: *each press switches on / off*, *one key on, another off*, or *on for a few seconds after a press* (each new press starts the time again). It starts off every time G-Clock starts. If the system refuses a key because another program uses it, the settings say so.
 
 ## Your buttons and your logo
 
@@ -68,7 +73,7 @@ The light is on while the button is down. The *Test* button shows a light on for
 
 ## Settings
 
-Press `S` or the settings button. The settings are in tabs, among them General (language, theme, time format, time zone, always on top, clock only, keep the screen on, logo), the sections for stopsets, events, feeds, weather and buttons, MicTime, Updates, Backup and Help & About.
+Press `S` or the settings button. The settings are in tabs, among them General (language, theme, time format, time zone, always on top, clock only, the ON AIR box on the dial, keep the screen on, logo), the sections for stopsets, events, feeds, weather and buttons, MicTime, Updates, Backup and Help & About.
 
 **Backup** (*Settings → Backup*): *Export* saves the whole configuration (settings, programs, buttons, feeds, cities, events, schedules, and the MicTime timer with its MIDI messages, keys, programs and colours) as `g-clock-backup-YYYY-MM-DD.json`. On import you choose between **replacing everything** and **adding only the missing items**. The file holds no passwords or keys: the app uses none.
 

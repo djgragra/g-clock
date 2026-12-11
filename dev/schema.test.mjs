@@ -150,5 +150,8 @@ test('clock only: off by default, a boolean, kept by a backup import', () => {
   assert.equal(defaults().clockOnly, false);
   assert.equal(sanitizeSettings({ clockOnly: true }).clockOnly, true);
   assert.equal(sanitizeSettings({ clockOnly: 'yes' }).clockOnly, false);
+  assert.equal(defaults().airBadge, true);
+  assert.equal(sanitizeSettings({ airBadge: false }).airBadge, false);
+  assert.equal(sanitizeSettings({ airBadge: 'no' }).airBadge, true);
   assert.equal(sanitizeSettings({ language: 'it' }, sanitizeSettings({ clockOnly: true })).clockOnly, true);
 });

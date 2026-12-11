@@ -1,0 +1,130 @@
+#!/usr/bin/env node
+// End-to-end check on the REAL app of (1) studio lights that follow a keyboard key (toggle, two keys, pulse) and the system
+// shortcuts they register, and (2) the LED dial. Keys are sent over the DevTools protocol; "global" registration is checked
+// through the key status the main process reports (a real press from another program cannot be simulated here). Linux as written.
+//   node dev/e2e-keys.mjs [screenshot-folder]
+import fs from 'node:fs';
+import path from 'node:path';
+import { launch, sleep } from './driver.mjs';
+
+const shots = process.argv[2];
+if (shots) fs.mkdirSync(shots, { recursive: true });
+const app = await launch();
+const { ev, send, errors } = app;
+let failed = 0;
+const check = (name, ok, extra = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : ` ${extra}`}`); if (!ok) failed++; };
+const shot = async (name) => {
+  if (!shots) return;
+  const r = await send('Page.captureScreenshot', { format: 'png' });
+  fs.writeFileSync(path.join(shots, `${name}.png`), Buffer.from(r.result.data, 'base64'));
+};
+const save = (patch) => ev(`GC.settingsUI.save(${JSON.stringify(patch)}).then(() => 1)`);
+const on = () => ev(`JSON.stringify([...document.querySelectorAll('#lightsPanel .light')].map((e) => e.classList.contains('on')))`).then(JSON.parse);
+const press = async (key, code) => {
+  for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) });
+  await sleep(150);
+};
+
+try {
+  await sleep(2500);
+  check('page loaded, no errors', (await ev('typeof GC.lights === "object"')) && !errors.length, errors.join(' | '));
+
+  // ---- lights that follow a key ----
+  await save({ lights: { enabled: true, layout: 'beside', items: [
+    { id: 'a', label: 'ON AIR', color: 'red', source: { type: 'key', accel: 'K', mode: 'toggle' } },
+    { id: 'b', label: 'Mic', color: 'red', source: { type: 'key', accel: 'L', mode: 'two', offAccel: 'M' } },
+    { id: 'c', label: 'Phone', color: 'green', source: { type: 'key', accel: 'N', mode: 'pulse', seconds: 2 } },
+    { id: 'd', label: 'Global', color: 'amber', source: { type: 'key', accel: 'F13', mode: 'toggle' } },
+    { id: 'e', label: 'Global 2', color: 'amber', source: { type: 'key', accel: 'Ctrl+Alt+F14', mode: 'two', offAccel: 'F15' } }
+  ] } });
+  await sleep(500);
+  let s = await on();
+  check('five lights, all off at the start', s.length === 5 && s.every((x) => !x), JSON.stringify(s));
+  await press('k', 'KeyK');
+  check('toggle: a key press switches the light on', (await on())[0] === true);
+  await press('k', 'KeyK');
+  check('toggle: the next press switches it off', (await on())[0] === false);
+  await press('l', 'KeyL');
+  await press('l', 'KeyL');
+  check('two keys: the first switches on (and stays on)', (await on())[1] === true);
+  await press('m', 'KeyM');
+  check('two keys: the other one switches off', (await on())[1] === false);
+  await press('n', 'KeyN');
+  check('pulse: on right after the press', (await on())[2] === true);
+  await sleep(2400);
+  check('pulse: goes out by itself after the seconds', (await on())[2] === false);
+
+  // the system registered the function keys (global shortcuts: they work with the window behind other programs)
+  const st = await ev('JSON.stringify(GC.state.keyStatus)').then(JSON.parse);
+  check('F13, Ctrl+Alt+F14 and F15 are registered with the system, K is not (a plain letter stays a window key)', st.global.F13 === true && st.global['Ctrl+Alt+F14'] === true && st.global.F15 === true && !st.global.K, JSON.stringify(st));
+  // a key that is global is not handled twice by the window
+  await press('F13', 'F13');
+  check('a global key pressed in the window is left to the system (no double switching)', (await on())[3] === false);
+  // ---- settings page for a key source ----
+  await ev('GC.settingsUI.open && GC.settingsUI.open("lights")');
+  await sleep(300);
+  const hasKeyUi = await ev(`(() => { const o = [...document.querySelectorAll('select option')].map((x) => x.value); return o.includes('key'); })()`);
+  check('Settings → Lights offers "A key of the keyboard"', hasKeyUi);
+  await ev('GC.settingsUI.close && GC.settingsUI.close()');
+
+  // ---- Paul's tests of 11 December: "one button on, another off" can be selected, an icon while off, text that fills the box ----
+  await save({ lights: { enabled: true, layout: 'only', items: [
+    { id: 'g', label: 'Mic', color: 'red', icon: 'mic', source: { type: 'gamepad', pad: '', button: 3 } },
+    { id: 'k', label: 'Key', color: 'red', icon: 'mic', source: { type: 'key', accel: 'K', mode: 'toggle' } }
+  ] } });
+  await ev('GC.settingsUI.open("lights")');
+  await sleep(400);
+  const pick = (idx, value) => ev(`(() => { const sel = [...document.querySelectorAll('select')].filter((s) => [...s.options].some((o) => o.value === ${JSON.stringify(value)})); const el = sel[${idx}]; el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('change')); return 1; })()`);
+  await pick(0, 'two');
+  await sleep(400);
+  const src = (id) => ev(`JSON.stringify(GC.state.settings.lights.items.find((i) => i.id === '${id}').source)`).then(JSON.parse);
+  let sg = await src('g');
+  check('gamepad: choosing "one button on, another off" sticks, with a second button already filled in', sg.mode === 'two' && Number.isInteger(sg.offButton) && sg.offButton !== sg.button, JSON.stringify(sg));
+  await ev('GC.settingsUI.close()');
+  await save({ lights: { items: [
+    { id: 'big1', label: 'Mic Live', color: 'red', icon: 'mic', offIcon: 'none', scale: 'fill', width: 'full', size: 'double', source: { type: 'key', accel: 'K', mode: 'toggle' } },
+    { id: 'big2', label: 'On Air', color: 'green', scale: 'fill', width: 'full', size: 'double', source: { type: 'key', accel: 'L', mode: 'toggle' } }
+  ] } });
+  await sleep(600);
+  const geo = () => ev(`JSON.stringify([...document.querySelectorAll('#lightsPanel .light')].map((e) => ({ fs: parseFloat(e.style.fontSize), h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width, tw: e.querySelector('.lt-text').scrollWidth, cw: e.querySelector('.lt-text').clientWidth, icon: [...e.querySelectorAll('.lt-icon')].filter((i) => getComputedStyle(i).display !== 'none').length })))`).then(JSON.parse);
+  let gq = await geo();
+  check('fill the box: the text is much larger than the standard size and stays inside its box', gq.every((x) => x.fs > 60 && x.tw <= x.cw + 1), JSON.stringify(gq));
+  check('icon while off: an icon while on and none while off, with the same text', gq[0].icon === 0 && gq[1].icon === 0, JSON.stringify(gq.map((x) => x.icon)));
+  await press('k', 'KeyK');
+  gq = await geo();
+  check('icon while off: it appears when the light is on', gq[0].icon === 1, JSON.stringify(gq.map((x) => x.icon)));
+  await shot('fill-only');
+  await press('k', 'KeyK');
+  await save({ lights: { enabled: false } });
+
+  // ---- the LED dial ----
+  await save({ lights: { enabled: false }, dialStyle: 'led', led: { ring: 'green', marks: 'red', digits: 'green', fill: 'up' } });
+  await sleep(800);
+  const dots = () => ev(`JSON.stringify([...document.querySelectorAll('#dial .led-dot')].map((c) => ({ o: parseFloat(c.style.opacity), f: c.style.fill, r: parseFloat(c.getAttribute('r')) })))`).then(JSON.parse);
+  let d = await dots();
+  check('LED dial: 60 LEDs, every fifth one bigger', d.length === 60 && d.filter((x) => x.r > 12).length === 12, `n=${d.length}`);
+  const sec = Number(await ev(`new Date().getSeconds()`));
+  const lit = d.filter((x) => x.o === 1).length;
+  check('LED dial: as many LEDs lit as seconds gone (fills up)', Math.abs(lit - sec) <= 1, `lit ${lit} sec ${sec}`);
+  check('LED dial: the markers have their own colour', d[0].f !== d[1].f && d[5].f === d[0].f, JSON.stringify([d[0].f, d[1].f]));
+  check('LED dial: hours:minutes in the middle, the seconds as a number', /^\d{1,2}:\d\d$/.test(await ev('document.querySelector("#dial .hm").textContent')) && /^\d\d$/.test(await ev('document.querySelector("#dial .led-sec").textContent')));
+  await shot('led-up');
+  await save({ led: { fill: 'down', ring: 'cyan', marks: 'amber', digits: 'white' } });
+  await sleep(1300);
+  d = await dots();
+  const lit2 = d.filter((x) => x.o === 1).length;
+  const sec2 = Number(await ev(`new Date().getSeconds()`));
+  check('LED dial, "empties": the LEDs not yet gone are lit, colours changed', Math.abs(lit2 - (60 - sec2)) <= 2 && d[1].f !== 'rgb(43, 255, 106)' && d[0].f !== d[1].f, `lit ${lit2} sec ${sec2} ${d[1].f}`);
+  await shot('led-down');
+  await save({ dialStyle: 'studio' });
+  await sleep(600);
+  check('back to the studio dial: no LEDs, the 60-minute ring is there', (await ev('document.querySelectorAll("#dial .led-dot").length')) === 0 && (await ev('document.querySelectorAll("#dial .dial-seg").length')) > 50);
+  check('no errors at all in the page', !errors.length, errors.join(' | '));
+} catch (err) {
+  console.log('FAIL', err.message);
+  failed++;
+} finally {
+  app.close();
+}
+console.log(failed ? `${failed} check(s) failed` : 'all checks passed');
+process.exit(failed ? 1 : 0);
