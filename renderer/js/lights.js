@@ -1,7 +1,7 @@
 // Studio lights (Settings → Lights): lights on the Dashboard that follow a gamepad button, a MIDI note or controller,
 // or the MicTime audio level. The rules (what is on, what a light shows) are in src/lights.js and unit tested; this
 // file reads the browser APIs (Gamepad, Web MIDI) and draws the tiles. Off until switched on in Settings.
-import { padButtonDown, snapshotPads, newlyPressed, midiState, lightOn, lightText, latchStep, keyStep, keyOn } from '../../src/lights.js';
+import { padButtonDown, snapshotPads, newlyPressed, midiState, lightOn, lightText, latchStep, keyStep, keyOn, createRepeatGuard } from '../../src/lights.js';
 import { parseMessage, learnBinding, acceleratorFromEvent } from '../../src/trigger/index.js';
 
 const GC = window.GC;
@@ -250,15 +250,23 @@ function startLearn(kind, cb, ms = 15000) {
 }
 
 // ---- keys: a macro keyboard sends F13-F24 (or any key), the system reports each press, even with G-Clock behind other programs ----
+const repeatGuard = createRepeatGuard();
 function onKey(accel) {
+  if (!cfg?.enabled) return;
+  applyKey(accel, (it) => it.source.mode !== 'toggle');
+  // a light that switches at each press does not follow the repeats of a key held down
+  repeatGuard.press(accel, performance.now(), () => applyKey(accel, (it) => it.source.mode === 'toggle'));
+}
+function applyKey(accel, wanted) {
   if (!cfg?.enabled) return;
   const now = performance.now();
   for (const it of cfg.items) {
-    if (it.source.type !== 'key') continue;
+    if (it.source.type !== 'key' || !wanted(it)) continue;
     const cur = keyState.get(it.id);
     const next = keyStep(cur, it.source, accel, now);
     if (next !== cur) keyState.set(it.id, next);
-    if (it.source.mode === 'pulse' && next !== cur) setTimeout(paint, it.source.seconds * 1000 + 60); // and then it goes out
+    if (next !== cur && (it.source.mode === 'pulse' || it.source.mode === 'hold')) setTimeout(paint, (it.source.mode === 'pulse' ? it.source.seconds * 1000 : 1100) + 60); // and then it goes out
+    if (next !== cur && it.source.mode === 'hold') setTimeout(paint, 330); // after the end of a repeat chain
   }
   paint();
 }
@@ -291,7 +299,7 @@ function learnKey(cb) {
 window.api.on.signal((d) => { if (d?.source === 'key' && d.accel) onKey(d.accel); });
 // a key pressed with the window in front (when the system did not register it: a plain letter, say)
 document.addEventListener('keydown', (e) => {
-  if (keyCapture || e.repeat || !cfg?.enabled) return;
+  if (keyCapture || !cfg?.enabled) return; // a held key repeats: the lights decide what that means (a toggle ignores it, "while held" needs it)
   const tag = (e.target?.tagName || '').toUpperCase();
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
   const accel = acceleratorFromEvent(e);

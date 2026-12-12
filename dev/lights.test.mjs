@@ -190,11 +190,11 @@ test('key source: normalised, with the mode and what it needs', () => {
   assert.equal(_norm({ type: 'key', accel: 'F13', mode: 'two', offAccel: 'F13' }).mode, 'toggle');
   assert.deepEqual(_norm({ type: 'key', accel: 'F15', mode: 'pulse', seconds: 99 }), { type: 'key', accel: 'F15', mode: 'pulse', seconds: 30 });
   assert.equal(_norm({ type: 'key', accel: 'F15', mode: 'pulse' }).seconds, 5);
-  // "while it is down" does not exist for a key; nonsense falls back
-  assert.equal(_norm({ type: 'key', accel: 'F15', mode: 'hold' }).mode, 'toggle');
+  assert.equal(_norm({ type: 'key', accel: 'F15', mode: 'hold' }).mode, 'hold');
+  assert.equal(_norm({ type: 'key', accel: 'F15', mode: 'nonsense' }).mode, 'toggle');
   assert.deepEqual(_norm({ type: 'key', accel: 'nonsense' }), { type: 'none' });
   assert.deepEqual(_norm({ type: 'key' }), { type: 'none' });
-  assert.deepEqual(_KM, ['toggle', 'two', 'pulse']);
+  assert.deepEqual(_KM, ['toggle', 'two', 'pulse', 'hold']);
 });
 
 test('keyStep: toggle, two keys and pulse', () => {
@@ -244,4 +244,48 @@ test('icon while off and the "fill the box" size', () => {
   assert.deepEqual(l.items.map((x) => x.offIcon), ['same', 'none', 'none', 'same', 'same']); // a light saved earlier with a text for "off" keeps showing no icon
   assert.equal(l.items[3].scale, 'fill');
   assert.equal(l.items[4].scale, 'huge');
+});
+
+import { createRepeatGuard as _guard } from '../src/lights.js';
+
+test('a key held down: "while held" follows the repeats, a toggle ignores them', () => {
+  const hold = _norm({ type: 'key', accel: 'F13', mode: 'hold' });
+  let s = _keyStep(undefined, hold, 'F13', 1000);
+  assert.equal(_keyOn(s, hold, 1000), true);
+  assert.equal(_keyOn(s, hold, 2000), true); // a brief tap: on for about a second
+  assert.equal(_keyOn(s, hold, 2200), false);
+  // a held key: first repeat after 500 ms, then one every 33 ms; the light stays on, and goes out just after the last one
+  s = _keyStep(undefined, hold, 'F13', 1000);
+  s = _keyStep(s, hold, 'F13', 1500);
+  let t = 1500;
+  for (let i = 0; i < 60; i++) { t += 33; s = _keyStep(s, hold, 'F13', t); assert.equal(_keyOn(s, hold, t + 1), true); }
+  assert.equal(_keyOn(s, hold, t + 200), true);
+  assert.equal(_keyOn(s, hold, t + 260), false);
+});
+
+test('repeat guard: one switch for a held key, and a real second tap still counts', () => {
+  const timers = [];
+  const guard = _guard({ setTimer: (fn, ms) => { const t = { fn, ms, live: true }; timers.push(t); return t; }, clearTimer: (t) => { t.live = false; } });
+  const run = () => { for (const t of timers.splice(0)) if (t.live) t.fn(); };
+  let fired = 0;
+  const fire = () => { fired++; };
+  // a held key: the first press at 0, repeats from 500 ms every 33 ms
+  guard.press('F12', 0, fire);
+  assert.equal(fired, 1);
+  for (let t = 500; t < 3000; t += 33) guard.press('F12', t, fire);
+  run();
+  assert.equal(fired, 1, 'the repeats of a held key do nothing');
+  // a real second tap 400 ms after the first one: it waits a moment, then acts
+  guard.press('F12', 10000, fire);
+  assert.equal(fired, 2);
+  guard.press('F12', 10400, fire);
+  assert.equal(fired, 2);
+  run();
+  assert.equal(fired, 3);
+  // later, an ordinary press
+  guard.press('F12', 20000, fire);
+  assert.equal(fired, 4);
+  // another key is not affected
+  guard.press('F13', 20010, fire);
+  assert.equal(fired, 5);
 });

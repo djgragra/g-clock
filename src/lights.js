@@ -18,7 +18,7 @@ export const LIGHT_LIMITS = {
 };
 export const LAYOUTS = ['beside', 'below', 'only'];
 export const SOURCE_TYPES = ['none', 'gamepad', 'midi', 'key', 'mic'];
-export const KEY_MODES = ['toggle', 'two', 'pulse']; // each press switches | one key on, another off | on for a few seconds after a press
+export const KEY_MODES = ['toggle', 'two', 'pulse', 'hold']; // each press switches | one key on, another off | on for a few seconds after a press | on while the key is held down
 export const SIZES = ['normal', 'double']; // a light of double height takes two rows (the one that matters most)
 export const WIDTHS = ['normal', 'full']; // full: the light is on a line of its own, across the whole width
 export const FLASHES = ['none', 'slow', 'fast']; // while on: steady, or flashing (for a phone line that rings)
@@ -142,7 +142,14 @@ export function latchStep(on, source, before, after) {
   return on;
 }
 
-// A light that follows a key. `state` is { on, until }: `on` for toggle and two keys, `until` (a time in ms) for a pulse.
+// A system shortcut reports only presses, and keeps reporting them while the key is held down (the keyboard's auto-repeat: a first one
+// after about half a second, then one every 30 ms). "While held" is therefore worked out from the presses: the light stays on
+// HOLD_FIRST_MS after a first press (a brief tap), and while presses keep coming it is on until HOLD_REPEAT_MS after the last one.
+export const HOLD_FIRST_MS = 1100; // covers the delay before the auto-repeat starts (up to one second in Windows)
+export const HOLD_REPEAT_MS = 250;
+export const HOLD_CHAIN_MS = 400; // a press this soon after the last one is part of the same hold
+
+// A light that follows a key. `state` is { on, until, last }: `on` for toggle and two keys, `until` (a time in ms) for a pulse or a hold.
 // -> the new state after the key `accel` was pressed at `now`.
 export function keyStep(state, source, accel, now) {
   const cur = state && typeof state === 'object' ? state : { on: false, until: 0 };
@@ -156,11 +163,31 @@ export function keyStep(state, source, accel, now) {
     return cur;
   }
   if (source.mode === 'pulse' && a === source.accel) return { ...cur, until: now + source.seconds * 1000 };
+  if (source.mode === 'hold' && a === source.accel) return { ...cur, last: now, until: now + (now - (cur.last ?? -Infinity) < HOLD_CHAIN_MS ? HOLD_REPEAT_MS : HOLD_FIRST_MS) };
   return cur;
 }
 
 // Is a light that follows a key on at `now`?
-export const keyOn = (state, source, now) => (source?.mode === 'pulse' ? (state?.until || 0) > now : state?.on === true);
+export const keyOn = (state, source, now) => (source?.mode === 'pulse' || source?.mode === 'hold' ? (state?.until || 0) > now : state?.on === true);
+
+// A held key repeats its press. A light that switches at each press must not follow the repeats: the first press acts at once; a
+// press soon after another one (a real second tap, or the first repeat of a held key) waits a moment and acts only if no more
+// come; presses that follow each other quickly are the repeats of a held key and are dropped.
+export function createRepeatGuard({ repeatMs = 150, windowMs = 700, settleMs = 60, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+  const keys = new Map();
+  return {
+    press(key, now, fire) {
+      const s = keys.get(key) || { last: -Infinity, timer: null };
+      keys.set(key, s);
+      const gap = now - s.last;
+      s.last = now;
+      if (s.timer) { clearTimer(s.timer); s.timer = null; return; } // one was waiting and another came: a held key
+      if (gap < repeatMs) return;
+      if (gap < windowMs) { s.timer = setTimer(() => { s.timer = null; fire(); }, settleMs); return; }
+      fire();
+    }
+  };
+}
 
 // The accelerators a list of lights wants (for the system to register as global shortcuts).
 export function lightKeys(items) {

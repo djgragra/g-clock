@@ -20,9 +20,17 @@ const shot = async (name) => {
 };
 const save = (patch) => ev(`GC.settingsUI.save(${JSON.stringify(patch)}).then(() => 1)`);
 const on = () => ev(`JSON.stringify([...document.querySelectorAll('#lightsPanel .light')].map((e) => e.classList.contains('on')))`).then(JSON.parse);
-const press = async (key, code) => {
+const press = async (key, code, settle = 150) => {
   for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) });
-  await sleep(150);
+  await sleep(settle);
+};
+// a key held down: the first press, a pause, the repeats of the auto-repeat, then the release
+const held = async (key, code, ms) => {
+  const base = { key, code, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) };
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', ...base });
+  await sleep(500);
+  for (let t = 0; t < ms; t += 33) { await send('Input.dispatchKeyEvent', { type: 'keyDown', autoRepeat: true, ...base }); await sleep(33); }
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
 };
 
 try {
@@ -40,10 +48,16 @@ try {
   await sleep(500);
   let s = await on();
   check('five lights, all off at the start', s.length === 5 && s.every((x) => !x), JSON.stringify(s));
-  await press('k', 'KeyK');
+  await press('k', 'KeyK', 800);
   check('toggle: a key press switches the light on', (await on())[0] === true);
-  await press('k', 'KeyK');
+  await press('k', 'KeyK', 800);
   check('toggle: the next press switches it off', (await on())[0] === false);
+  await held('k', 'KeyK', 1500); // held down: the repeats must not flicker it
+  await sleep(300);
+  check('toggle: a key held down for two seconds switches it once (no flicker)', (await on())[0] === true);
+  await sleep(800);
+  await press('k', 'KeyK', 800);
+  check('toggle: and the next press switches it off again', (await on())[0] === false);
   await press('l', 'KeyL');
   await press('l', 'KeyL');
   check('two keys: the first switches on (and stays on)', (await on())[1] === true);
@@ -53,6 +67,28 @@ try {
   check('pulse: on right after the press', (await on())[2] === true);
   await sleep(2400);
   check('pulse: goes out by itself after the seconds', (await on())[2] === false);
+
+  // "on while held down": a light that follows a key held down, and a brief tap
+  await save({ lights: { items: [{ id: 'h', label: 'Mic', color: 'red', source: { type: 'key', accel: 'H', mode: 'hold' } }] } });
+  await sleep(400);
+  await press('h', 'KeyH', 200);
+  check('while held: a brief tap switches the light on', (await on())[0] === true);
+  await sleep(1500);
+  check('while held: and it goes out after about a second', (await on())[0] === false);
+  const hp = held('h', 'KeyH', 2500);
+  await sleep(1800);
+  check('while held: it stays on as long as the key is held down', (await on())[0] === true);
+  await hp;
+  await sleep(500);
+  check('while held: and goes out just after the key is released', (await on())[0] === false);
+  await save({ lights: { items: [
+    { id: 'a', label: 'ON AIR', color: 'red', source: { type: 'key', accel: 'K', mode: 'toggle' } },
+    { id: 'b', label: 'Mic', color: 'red', source: { type: 'key', accel: 'L', mode: 'two', offAccel: 'M' } },
+    { id: 'c', label: 'Phone', color: 'green', source: { type: 'key', accel: 'N', mode: 'pulse', seconds: 2 } },
+    { id: 'd', label: 'Global', color: 'amber', source: { type: 'key', accel: 'F13', mode: 'toggle' } },
+    { id: 'e', label: 'Global 2', color: 'amber', source: { type: 'key', accel: 'Ctrl+Alt+F14', mode: 'two', offAccel: 'F15' } }
+  ] } });
+  await sleep(400);
 
   // the system registered the function keys (global shortcuts: they work with the window behind other programs)
   const st = await ev('JSON.stringify(GC.state.keyStatus)').then(JSON.parse);
