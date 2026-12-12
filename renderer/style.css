@@ -761,6 +761,9 @@ body.fullscreen .talk-ctl, body.fullscreen .talk-pills, body.fullscreen .talk-no
 .light.lt-s-fill .lt-text { white-space: nowrap; overflow-wrap: normal; }
 .lights-only .lights-panel.lt-fillrows { grid-auto-rows: minmax(0, 1fr); }
 .lights-only .lights-panel.lt-stack .light.lt-tall { grid-row: span 2; --kt: 1; }
+.light-more { margin: 0.6rem 0; border: 1px solid var(--line2); border-radius: 8px; padding: 0 0.8rem; }
+.light-more > summary { cursor: pointer; padding: 0.6rem 0; font-weight: 600; color: var(--fg2); }
+.light-more[open] > summary { border-bottom: 1px solid var(--line2); margin-bottom: 0.4rem; }
 .lt-live { display: inline-block; margin-left: 0.6em; padding: 0.1em 0.7em; border: 1px solid var(--line2); border-radius: 999px; font: 700 13px var(--fr); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); vertical-align: middle; }
 .lt-live.on { background: var(--green); border-color: var(--green); color: #06130a; }
 :root[data-theme='light'] .light.off.lt-cyan { color: #0e7490; }

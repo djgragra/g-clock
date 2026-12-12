@@ -53,7 +53,7 @@ In *Settings → MicTime* (**off by default**) you switch on the timer of the Mi
 
 ## Studio lights
 
-In *Settings → Lights* (**off by default**) you switch on lights on the Dashboard that follow a signal from the studio: ON AIR, Mic Live, phone lines, a door bell. Each light has:
+In *Settings → Lights* (**off by default**; each light shows the usual things, and the rest is in *More options*) you switch on lights on the Dashboard that follow a signal from the studio: ON AIR, Mic Live, phone lines, a door bell. Each light has:
 
 - a **text** and, if you want, a **text shown while it is off** (for example "Welcome to Studio 1");
 - an **icon**, a **colour** (nine to choose from) and, if you want, a **colour while it is off** (for example red while Mic Live is on, green while it is off);

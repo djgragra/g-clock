@@ -32,6 +32,7 @@ const btn = (label, onclick, extra = {}) => h('button', { class: 'btn small', ty
 
 // A gamepad or MIDI source is only complete once a button or message has been chosen. Until then the choice lives here, in
 // the page, and the light keeps its saved source: the select shows what was picked and waits for the button.
+const openMore = new Set(); // lights whose "More options" are open
 const pendingKeyMode = new Map(); // light id -> 'two', while the second key is not chosen yet
 let captureFor = ''; // the row of the key being chosen
 const pending = new Map(); // light id -> 'gamepad' | 'midi'
@@ -158,22 +159,27 @@ function lightCard(it, index) {
   const chip = h('span', { class: 'lt-live', role: 'status' });
   paintChip(chip, GC.lights.isOn(it.id));
   chips.set(it.id, chip);
-  return h('div', { class: 'talk-card light-card' },
-    h('h3', {}, it.label || t('lights.unnamed', { n: index + 1 }), ' ', chip),
-    row(t('lights.label'), textInput(it.label, LIGHT_LIMITS.label, (v) => saveItem(it.id, { label: v }, true), { placeholder: t('lights.labelPh') })),
+  // the usual things are always in view; everything else is in "More options" (closed at first, and it stays as you left it)
+  const more = h('details', { class: 'light-more', open: openMore.has(it.id) },
+    h('summary', { text: t('lights.more') }),
     row(t('lights.offLabel'), textInput(it.offLabel, LIGHT_LIMITS.offLabel, (v) => saveItem(it.id, { offLabel: v })), t('lights.offLabelHint')),
-    row(t('lights.icon'), select(ICONS.map((x) => [x, t('lights.icon.' + x)]), it.icon, (v) => saveItem(it.id, { icon: v }))),
     row(t('lights.offIcon'), select(OFF_ICONS.map((x) => [x, t('lights.icon.' + x)]), it.offIcon, (v) => saveItem(it.id, { offIcon: v }, true)), t('lights.offIconHint')),
-    row(t('lights.color'), select(COLORS.map((x) => [x, t('lights.color.' + x)]), it.color, (v) => saveItem(it.id, { color: v }))),
     row(t('lights.offColor'), select([['', t('lights.offColor.same')], ...COLORS.map((x) => [x, t('lights.color.' + x)])], it.offColor, (v) => saveItem(it.id, { offColor: v })), t('lights.offColorHint')),
     row(t('lights.scale'), select(SCALES.map((x) => [x, t('lights.scale.' + x)]), it.scale, (v) => saveItem(it.id, { scale: v }, true)), t('lights.scaleHint')),
     row(t('lights.font'), select(FONTS.map((x) => [x, t('lights.font.' + x)]), it.font, (v) => saveItem(it.id, { font: v }, true))),
     row(t('lights.size'), select(SIZES.map((x) => [x, t('lights.size.' + x)]), it.size, (v) => saveItem(it.id, { size: v }, true)), t('lights.sizeHint')),
     row(t('lights.width'), select(WIDTHS.map((x) => [x, t('lights.width.' + x)]), it.width, (v) => saveItem(it.id, { width: v }, true)), t('lights.widthHint')),
     row(t('lights.box'), check('', it.box, (v) => saveItem(it.id, { box: v }, true)), t('lights.boxHint')),
-    ...sourceControls(it),
     row(t('lights.flash'), select(FLASHES.map((x) => [x, t('lights.flash.' + x)]), it.flash, (v) => saveItem(it.id, { flash: v })), t('lights.flashHint')),
-    row(t('lights.hold'), h('input', { type: 'number', class: 'num', min: LIGHT_LIMITS.hold[0], max: LIGHT_LIMITS.hold[1], step: 1, value: it.hold, onchange: (e) => saveItem(it.id, { hold: Math.min(LIGHT_LIMITS.hold[1], Math.max(LIGHT_LIMITS.hold[0], Math.round(Number(e.target.value)) || 0)) }, true) }), t('lights.holdHint')),
+    row(t('lights.hold'), h('input', { type: 'number', class: 'num', min: LIGHT_LIMITS.hold[0], max: LIGHT_LIMITS.hold[1], step: 1, value: it.hold, onchange: (e) => saveItem(it.id, { hold: Math.min(LIGHT_LIMITS.hold[1], Math.max(LIGHT_LIMITS.hold[0], Math.round(Number(e.target.value)) || 0)) }, true) }), t('lights.holdHint')));
+  more.addEventListener('toggle', () => { if (more.open) openMore.add(it.id); else openMore.delete(it.id); });
+  return h('div', { class: 'talk-card light-card' },
+    h('h3', {}, it.label || t('lights.unnamed', { n: index + 1 }), ' ', chip),
+    row(t('lights.label'), textInput(it.label, LIGHT_LIMITS.label, (v) => saveItem(it.id, { label: v }, true), { placeholder: t('lights.labelPh') })),
+    row(t('lights.icon'), select(ICONS.map((x) => [x, t('lights.icon.' + x)]), it.icon, (v) => saveItem(it.id, { icon: v }, true))),
+    row(t('lights.color'), select(COLORS.map((x) => [x, t('lights.color.' + x)]), it.color, (v) => saveItem(it.id, { color: v }))),
+    ...sourceControls(it),
+    more,
     h('div', { class: 'inline-row' },
       btn('↑ ' + t('lights.up'), () => move(it.id, -1), { disabled: index === 0 }),
       btn('↓ ' + t('lights.down'), () => move(it.id, 1), { disabled: index === L().items.length - 1 }),

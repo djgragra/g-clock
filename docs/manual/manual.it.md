@@ -53,7 +53,7 @@ In *Impostazioni → MicTime* (**spento per default**) accendi il timer dell'app
 
 ## Spie dello studio
 
-In *Impostazioni → Spie* (**spente di default**) attivi delle spie sulla Dashboard che seguono un segnale dello studio: ON AIR, Mic Live, linee telefoniche, un campanello. Ogni spia ha:
+In *Impostazioni → Spie* (**spente di default**; ogni spia mostra le cose di uso comune, il resto è in *Altre opzioni*) attivi delle spie sulla Dashboard che seguono un segnale dello studio: ON AIR, Mic Live, linee telefoniche, un campanello. Ogni spia ha:
 
 - un **testo** e, se vuoi, un **testo da spenta** (per esempio "Welcome to Studio 1");
 - un'**icona**, un **colore** (nove tra cui scegliere) e, se vuoi, un **colore da spenta** (per esempio rosso con Mic Live accesa, verde da spenta);

@@ -53,7 +53,7 @@ En *Ajustes → MicTime* (**apagado por defecto**) enciendes el temporizador de 
 
 ## Indicadores del estudio
 
-En *Ajustes → Indicadores* (**apagados por defecto**) activas indicadores en el Dashboard que siguen una señal del estudio: ON AIR, Mic Live, líneas de teléfono, un timbre. Cada indicador tiene:
+En *Ajustes → Indicadores* (**apagados por defecto**; cada indicador muestra lo habitual y el resto está en *Más opciones*) activas indicadores en el Dashboard que siguen una señal del estudio: ON AIR, Mic Live, líneas de teléfono, un timbre. Cada indicador tiene:
 
 - un **texto** y, si quieres, un **texto apagado** (por ejemplo "Welcome to Studio 1");
 - un **icono**, un **color** (nueve a elegir) y, si quieres, un **color apagado** (por ejemplo rojo con Mic Live encendido, verde apagado);
