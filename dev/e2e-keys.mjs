@@ -130,6 +130,14 @@ try {
   gq = await geo();
   check('icon while off: it appears when the light is on', gq[0].icon === 1, JSON.stringify(gq.map((x) => x.icon)));
   await shot('fill-only');
+  // full screen on an HD display: the text must follow the box (it was limited to 300 px)
+  await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+  await sleep(700);
+  const hd = await geo();
+  check('fill the box on a 1920x1080 screen: the text is larger than on the small window', hd.every((x) => x.fs > 280 && x.tw <= x.cw + 1), JSON.stringify(hd.map((x) => x.fs)));
+  await shot('fill-hd');
+  await send('Emulation.clearDeviceMetricsOverride');
+  await sleep(500);
   await press('k', 'KeyK');
   await save({ lights: { enabled: false } });
 
@@ -141,7 +149,7 @@ try {
   check('LED dial: 60 LEDs, every fifth one bigger', d.length === 60 && d.filter((x) => x.r > 12).length === 12, `n=${d.length}`);
   const sec = Number(await ev(`new Date().getSeconds()`));
   const lit = d.filter((x) => x.o === 1).length;
-  check('LED dial: as many LEDs lit as seconds gone (fills up)', Math.abs(lit - sec) <= 1, `lit ${lit} sec ${sec}`);
+  check('LED dial: the top LED is second 0, so one more LED than the seconds is lit (fills up)', Math.abs(lit - (sec + 1)) <= 1 && d[0].o === 1, `lit ${lit} sec ${sec}`);
   check('LED dial: the markers have their own colour', d[0].f !== d[1].f && d[5].f === d[0].f, JSON.stringify([d[0].f, d[1].f]));
   check('LED dial: hours:minutes in the middle, the seconds as a number', /^\d{1,2}:\d\d$/.test(await ev('document.querySelector("#dial .hm").textContent')) && /^\d\d$/.test(await ev('document.querySelector("#dial .led-sec").textContent')));
   await shot('led-up');

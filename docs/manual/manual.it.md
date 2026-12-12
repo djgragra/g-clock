@@ -16,7 +16,7 @@ La lingua segue il sistema (English, Italiano, Español) e si può cambiare in *
 
 ## Il quadrante da studio
 
-In *Impostazioni → Generale → Stile del quadrante* trovi un secondo quadrante, l'**orologio a LED**: un anello di 60 LED per i secondi (ogni quinto LED di un colore suo), ore e minuti al centro e i secondi anche in cifre. Scegli il colore dei LED, dei marcatori ogni 5 secondi e delle cifre, e se l'anello **si riempie** o **si svuota** con i secondi. Il tempo al prossimo stopset resta sotto le cifre. Il quadrante da studio descritto qui sotto è quello predefinito.
+In *Impostazioni → Generale → Stile del quadrante* trovi un secondo quadrante, l'**orologio a LED**: un anello di 60 LED per i secondi (ogni quinto LED di un colore suo), ore e minuti al centro e i secondi anche in cifre. Scegli il colore dei LED, dei marcatori ogni 5 secondi e delle cifre, e se l'anello **si riempie** o **si svuota** con i secondi. Il tempo al prossimo stopset resta sotto le cifre. Nell'orologio a LED il LED in alto è il secondo 0. Il quadrante da studio descritto qui sotto è quello predefinito.
 
 Il quadrante a sinistra funziona come in un orologio da studio: 60 segmenti di minuto che si riempiono con il passare dell'ora (verde, arancione, rosso), con il minuto corrente che si riempie secondo per secondo. Al centro vedi il tempo che manca alla fine dell'ora, e negli ultimi minuti compare FINE ORA. Data e ora sono grandi nell'intestazione, a 24 o 12 ore e nel fuso orario che scegli in *Impostazioni → Generale*, insieme all'opzione per mostrare i secondi.
 

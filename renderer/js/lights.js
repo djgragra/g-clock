@@ -139,7 +139,7 @@ function fitFill() {
     const cs = getComputedStyle(el);
     const padH = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) * 2;
     const limitH = stack ? el.clientHeight - padH : Infinity;
-    const cap = Math.min(300, stack ? limitH * 0.9 : panel.clientHeight * 0.6 || 300);
+    const cap = Math.min(900, stack ? limitH * 0.9 : panel.clientHeight * 0.6 || 300); // a full-screen HD tile is more than 300 px tall
     // the width of the longer of the two texts (its own size, not that of the box) and the room kept for an icon of the other state
     const range = document.createRange();
     range.selectNodeContents(box.querySelector('.lt-ghost'));

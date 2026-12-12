@@ -16,7 +16,7 @@ The language follows the system (English, Italiano, Español) and can be changed
 
 ## The studio dial
 
-*Settings → General → Dial style* offers a second dial, the **LED clock**: a ring of 60 LEDs for the seconds (every fifth LED in a colour of its own), hours and minutes in the middle and the seconds as a number. You choose the colour of the LEDs, of the 5-second markers and of the digits, and whether the ring **fills up** or **empties** as the seconds pass. The time to the next stopset stays under the digits. The studio dial described below is the default.
+*Settings → General → Dial style* offers a second dial, the **LED clock**: a ring of 60 LEDs for the seconds (every fifth LED in a colour of its own), hours and minutes in the middle and the seconds as a number. You choose the colour of the LEDs, of the 5-second markers and of the digits, and whether the ring **fills up** or **empties** as the seconds pass. The time to the next stopset stays under the digits. With the LED clock the top LED is second 0. The studio dial described below is the default.
 
 The dial on the left works as in a studio clock: 60 minute segments that fill as the hour goes by (green, orange, red), with the current minute filling second by second. In the centre you see the time left to the end of the hour, and in the last minutes it says END OF HOUR. The date and time are large in the header, in 24 or 12 hours and in any time zone you choose in *Settings → General*, together with the option to show seconds.
 

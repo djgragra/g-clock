@@ -138,7 +138,9 @@ GC.clock = (() => {
   }
 
   function renderLed(second) {
-    const shown = led.fill === 'down' ? (i) => i >= second : (i) => i < second;
+    // the LED at the top is second 0: it is lit from the start of the minute, so at :52 there are 53 LEDs on (0 to 52), and at :59 all 60;
+    // counting down, the LEDs go out one by one: 60 at :00 and 1 at :59
+    const shown = led.fill === 'down' ? (i) => i >= second : (i) => i <= second;
     for (let i = 0; i < 60; i++) {
       const d = leds[i];
       const lit = shown(i);

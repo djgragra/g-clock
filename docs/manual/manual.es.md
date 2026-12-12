@@ -16,7 +16,7 @@ El idioma sigue el del sistema (English, Italiano, Español) y se puede cambiar 
 
 ## La esfera de estudio
 
-En *Ajustes → General → Estilo de la esfera* hay una segunda esfera, el **reloj LED**: un anillo de 60 LED para los segundos (cada quinto LED de un color propio), horas y minutos en el centro y los segundos también en cifras. Eliges el color de los LED, de los marcadores de 5 segundos y de las cifras, y si el anillo **se llena** o **se vacía** con los segundos. El tiempo hasta la próxima tanda sigue bajo las cifras. La esfera de estudio descrita abajo es la predeterminada.
+En *Ajustes → General → Estilo de la esfera* hay una segunda esfera, el **reloj LED**: un anillo de 60 LED para los segundos (cada quinto LED de un color propio), horas y minutos en el centro y los segundos también en cifras. Eliges el color de los LED, de los marcadores de 5 segundos y de las cifras, y si el anillo **se llena** o **se vacía** con los segundos. El tiempo hasta la próxima tanda sigue bajo las cifras. En el reloj LED el LED de arriba es el segundo 0. La esfera de estudio descrita abajo es la predeterminada.
 
 La esfera de la izquierda funciona como en un reloj de estudio: 60 segmentos de minuto que se llenan a medida que pasa la hora (verde, naranja, rojo), con el minuto actual llenándose segundo a segundo. En el centro ves el tiempo que falta para el final de la hora, y en los últimos minutos pone FIN DE HORA. La fecha y la hora van grandes en la cabecera, en 24 o 12 horas y en la zona horaria que elijas en *Ajustes → General*, junto con la opción de mostrar los segundos.
 

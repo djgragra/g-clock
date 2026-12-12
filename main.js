@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { defaults, parseWebUrl, sanitizePrograms, isOwnFile, APP_SLUG, LIMITS, REPO_LINKS, SUGGESTED_FEEDS } from './src/schema.js';
 import {
   getSettings, updateSettings, replaceSettings, getWindowBounds, setWindowBounds, getNewsCache, setNewsCache,
-  getUpdateState, setUpdateState, getLastSeenVersion, setLastSeenVersion, hadSettingsFile, settingsFile, getTalkProgramIndex, setTalkProgramIndex
+  getUpdateState, setUpdateState, getLastFolder, setLastFolder, getLastSeenVersion, setLastSeenVersion, hadSettingsFile, settingsFile, getTalkProgramIndex, setTalkProgramIndex
 } from './src/store.js';
 import { createNews } from './src/feeds.js';
 import { createWeather, geocode } from './src/weather.js';
@@ -265,13 +265,23 @@ handle('settings:update', (patch) => {
 
 // ---- backup and restore (apps/COMMON-FEATURES.md, section 3) -----------------------------------------
 
+// The file dialogs (export and import of the settings, of the programs, the report) all start in the folder of the last file used,
+// the first time in Documents.
+function startFolder() {
+  const dir = getLastFolder();
+  try { if (dir && fs.statSync(dir).isDirectory()) return dir; } catch { /* gone */ }
+  return app.getPath('documents');
+}
+const rememberFolder = (file) => { if (file) setLastFolder(path.dirname(file)); };
+
 handle('backup:export', async () => {
   const res = await dialog.showSaveDialog(mainWindow, {
     title: T('exportTitle'),
-    defaultPath: path.join(app.getPath('documents'), backupFileName()),
+    defaultPath: path.join(startFolder(), backupFileName()),
     filters: [{ name: T('jsonFilter'), extensions: ['json'] }]
   });
   if (res.canceled || !res.filePath) return { ok: false, canceled: true };
+  rememberFolder(res.filePath);
   try {
     fs.writeFileSync(res.filePath, JSON.stringify(buildBackup(getSettings()), null, 2), 'utf-8');
     logger.log('info', 'backup exported', 'backup');
@@ -285,10 +295,12 @@ handle('backup:export', async () => {
 handle('backup:import', async () => {
   const res = await dialog.showOpenDialog(mainWindow, {
     title: T('importTitle'),
+    defaultPath: startFolder(),
     properties: ['openFile'],
     filters: [{ name: T('jsonFilter'), extensions: ['json'] }]
   });
   if (res.canceled || !res.filePaths[0]) return { ok: false, canceled: true };
+  rememberFolder(res.filePaths[0]);
   try {
     const file = res.filePaths[0];
     if (fs.statSync(file).size > MAX_BACKUP_BYTES) return { ok: false, error: 'too-large' };
@@ -336,10 +348,11 @@ handle('settings:reset', async () => {
 handle('programs:export', async () => {
   const res = await dialog.showSaveDialog(mainWindow, {
     title: T('programsExportTitle'),
-    defaultPath: 'g-clock-programs.json',
+    defaultPath: path.join(startFolder(), 'g-clock-programs.json'),
     filters: [{ name: T('programsFilter'), extensions: ['json'] }]
   });
   if (res.canceled || !res.filePath) return { ok: false, canceled: true };
+  rememberFolder(res.filePath);
   try {
     const body = { app: APP_SLUG, kind: 'programs', exportedAt: new Date().toISOString(), programs: getSettings().programs };
     fs.writeFileSync(res.filePath, JSON.stringify(body, null, 2), 'utf-8');
@@ -353,10 +366,12 @@ handle('programs:export', async () => {
 handle('programs:import', async () => {
   const res = await dialog.showOpenDialog(mainWindow, {
     title: T('programsImportTitle'),
+    defaultPath: startFolder(),
     properties: ['openFile'],
     filters: [{ name: T('programsFilter'), extensions: ['json'] }]
   });
   if (res.canceled || !res.filePaths[0]) return { ok: false, canceled: true };
+  rememberFolder(res.filePaths[0]);
   try {
     const file = res.filePaths[0];
     if (fs.statSync(file).size > 5_000_000) return { ok: false, error: 'invalid' };
@@ -379,10 +394,11 @@ handle('report:save', async (name, text, format) => {
   const base = String(name || 'report').replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 60) || 'report';
   const res = await dialog.showSaveDialog(mainWindow, {
     title: T('reportTitle'),
-    defaultPath: `report-${base}.${csv ? 'csv' : 'txt'}`,
+    defaultPath: path.join(startFolder(), `report-${base}.${csv ? 'csv' : 'txt'}`),
     filters: csv ? [{ name: T('csvFilter'), extensions: ['csv'] }] : [{ name: T('txtFilter'), extensions: ['txt'] }]
   });
   if (res.canceled || !res.filePath) return { ok: false, canceled: true };
+  rememberFolder(res.filePath);
   try {
     // a CSV gets a byte-order mark so that Excel reads accents and non-Latin names as UTF-8
     fs.writeFileSync(res.filePath, csv ? '\uFEFF' + text : text, 'utf-8');
