@@ -41,12 +41,12 @@ function releaseAssets(repo, rel) {
 }
 
 // Windows setup .exe, macOS .dmg for this processor (arm64, or Intel: "-x64" or no suffix, as 26.10.2 and
-// older were named), Linux .AppImage (x64 only).
+// older were named), Linux .AppImage (x64, or "-arm64" for a 64-bit ARM board such as a Raspberry Pi).
 export function pickInstaller(assets, platform = process.platform, arch = process.arch) {
   const tests = {
     win32: (n) => new RegExp(`^${PRODUCT}-Setup-[\\d.]+\\.exe$`, 'i').test(n),
     darwin: (n) => new RegExp(`^${PRODUCT}-[\\d.]+${arch === 'arm64' ? '-arm64' : '(-x64)?'}\\.dmg$`, 'i').test(n),
-    linux: (n) => arch === 'x64' && new RegExp(`^${PRODUCT}-[\\d.]+\\.AppImage$`, 'i').test(n)
+    linux: (n) => (arch === 'arm64' || arch === 'x64') && new RegExp(`^${PRODUCT}-[\\d.]+${arch === 'arm64' ? '-arm64' : ''}\\.AppImage$`, 'i').test(n)
   };
   const test = tests[platform];
   return (test && assets.find((a) => test(a.name))) || null;
