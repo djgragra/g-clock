@@ -3,6 +3,7 @@
 ## 26.12.2 — 2026-12-09
 
 - **Studio lights, fixes after more tests:**
+  - **Big text on a small window.** With the text size "fill the box" and the lights below or beside the dial in a small window, the rows were squeezed lower than their text, so the big words ran over the next lights and the dial. A row is now never lower than its text (the lights scroll if they do not all fit).
   - **Many lights, any window size.** The text of the lights now gets smaller when there are many of them for the room they have, so none is cut at the top or the bottom (it used to crop the first and the last); if even the smallest size does not fit, the lights scroll. With a window that is tall, the lights beside the dial now go **under the dial** and use the room, instead of leaving half of the window empty. The same empty half in **REC**, in **Clock only** and in **lights only** on a tall window is gone too.
   - **Lights no longer jump.** A light is as big as the longer of its two texts, so switching a light on or off no longer moves the others by a pixel, nor makes a row taller when a long text wraps (in the lights below the dial the clock no longer changes size either).
   - **A new light**: after picking "A gamepad button" you can type the button number straight away, or press *Choose*; before, you had to press a button of the gamepad first.

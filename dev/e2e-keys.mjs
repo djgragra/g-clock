@@ -155,6 +155,21 @@ try {
   await save({ lights: { enabled: false } });
 
   // ---- the LED dial ----
+  // ---- Paul's mail of 13 December: a small window, lights below/beside the dial, big text must not run over the next rows ----
+  const paulItems = [
+    { id: 'w', label: 'Welcome to Studio 1...', color: 'green', scale: 'fill', width: 'full', source: { type: 'none' } },
+    { id: 'm', label: 'Mic Live', icon: 'mic', color: 'red', scale: 'fill', size: 'double', width: 'full', source: { type: 'key', accel: 'K', mode: 'toggle' } },
+    { id: 'p1', label: 'Phone Line 1', color: 'green', source: { type: 'key', accel: 'L', mode: 'toggle' } },
+    { id: 'p2', label: 'Phone Line 2', color: 'green', source: { type: 'key', accel: 'M', mode: 'toggle' } }
+  ];
+  for (const layout of ['below', 'beside']) {
+    await save({ dialStyle: 'led', lights: { enabled: true, layout, items: paulItems } });
+    await send('Emulation.setDeviceMetricsOverride', { width: 780, height: 430, deviceScaleFactor: 1, mobile: false });
+    await sleep(900);
+    const bad = await ev(`JSON.stringify([...document.querySelectorAll('#lightsPanel .light.lt-s-fill')].map((e) => ({ h: e.getBoundingClientRect().height, t: e.querySelector('.lt-text').getBoundingClientRect().height })).filter((x) => x.h + 1 < x.t))`).then(JSON.parse);
+    check('small window, lights ' + layout + ': a big-text tile is never lower than its text', bad.length === 0, JSON.stringify(bad));
+  }
+  await send('Emulation.clearDeviceMetricsOverride');
   await save({ lights: { enabled: false }, dialStyle: 'led', led: { ring: 'green', marks: 'red', digits: 'green', fill: 'up' } });
   await sleep(800);
   const dots = () => ev(`JSON.stringify([...document.querySelectorAll('#dial .led-dot')].map((c) => ({ o: parseFloat(c.style.opacity), f: c.style.fill, r: parseFloat(c.getAttribute('r')) })))`).then(JSON.parse);
