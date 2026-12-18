@@ -168,7 +168,7 @@ Releases are built by GitHub Actions: from the Actions tab run *Build installers
 
 - `main.js`, `preload.cjs`: Electron main process (settings, feeds, weather, global shortcuts, permissions, updates, backup) and the bridge.
 - `src/`: `schema.js` (settings), `talk.js` (settings of the MicTime timer), `backup.js`, `updater.js`, `feeds.js`, `weather.js`, `logs.js`, `support.js`, `store.js`, `i18n.js`, `limits.js` (limit colours and steps).
-- `src/trigger/`: **the signal code of the MicTime timer, independent of Electron** (`midi.js`, `keys.js`, `level.js`, `stopwatch.js`, `lwrp.js`), shared with the MicTime app (header `garage-common: trigger 3`; `lwrp.js` is the GPIO-over-network parser of MicTime and is not used by G-Clock).
+- `src/trigger/`: **the signal code of the MicTime timer, independent of Electron** (`midi.js`, `keys.js`, `level.js`, `stopwatch.js`, `lwrp.js`, `lwcp.js`), shared with the MicTime app (header `garage-common: trigger 4`; `lwrp.js` and `lwcp.js` are the network parsers of MicTime and are not used by G-Clock).
 - `renderer/`: the interface (`js/talk.js` draws the MicTime timer, `js/talk-signals.js` connects Web MIDI, keys and Web Audio to `src/trigger`, `js/talk-settings.js` is its settings page).
 - `dev/`: tests, the end-to-end run, screenshot and icon generators. `docs/`: screenshots.
 

@@ -1,4 +1,4 @@
-// garage-common: trigger 3
+// garage-common: trigger 4
 // GPIO input for the trigger module, read from a device that speaks the Livewire Routing Protocol (LWRP): a text
 // protocol over TCP. The device answers "ADD GPI" / "ADD GPO" with a block of lines and then reports every change as
 //   GPO 1 hHhlh      port number, then one letter per pin:

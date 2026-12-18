@@ -1,4 +1,4 @@
-// garage-common: trigger 3
+// garage-common: trigger 4
 // Keyboard shortcuts for the trigger module. Pure code: the accelerator syntax is Electron's, so the same string is
 // used for the global shortcut (main process) and for the key pressed while the window has the focus.
 
