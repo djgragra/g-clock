@@ -1,4 +1,4 @@
-// garage-common: trigger 2
+// garage-common: trigger 4
 // The talk timer: the first signal starts the count, the next one stops it, the total stays visible for `holdMs`
 // and then the timer goes back to zero. Time is passed in (monotonic milliseconds), so it can be tested.
 //

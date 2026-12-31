@@ -1,4 +1,4 @@
-// garage-common: trigger 2
+// garage-common: trigger 4
 // MIDI input for the trigger module: parse a raw message, describe it, learn a binding from it and decide which
 // action a message means. Pure code (no Electron, no Web MIDI), so MicTime and G-Clock share it and it is unit tested.
 //
