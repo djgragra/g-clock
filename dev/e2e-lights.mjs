@@ -21,7 +21,7 @@ const shot = async (name) => {
   fs.writeFileSync(path.join(shots, `${name}.png`), Buffer.from(r.result.data, 'base64'));
 };
 const lights = (patch) => ev(`GC.settingsUI.save({ lights: ${JSON.stringify(patch)} }).then(() => 1)`);
-const tiles = () => ev(`JSON.stringify([...document.querySelectorAll('#lightsPanel .light')].map((e) => ({ cls: e.className, on: e.classList.contains('on'), msg: e.classList.contains('lt-note'), text: e.querySelector('.lt-text').textContent, shown: e.getBoundingClientRect().width > 0 })))`).then(JSON.parse);
+const tiles = () => ev(`JSON.stringify([...document.querySelectorAll('#lightsPanel .light')].map((e) => ({ cls: e.className, on: e.classList.contains('on'), msg: e.classList.contains('lt-note'), text: e.querySelector('.lt-now').textContent, shown: e.getBoundingClientRect().width > 0 })))`).then(JSON.parse);
 const cls = () => ev('document.body.className');
 
 // a stand-in game controller and MIDI input: a test run has neither
@@ -123,15 +123,21 @@ try {
   await sleep(500);
   check('the button number can be typed: light 1 now follows button 8', (await ev('JSON.stringify(GC.state.settings.lights.items[0].source)')).includes('"button":7'), await ev('JSON.stringify(GC.state.settings.lights.items[0].source)'));
 
-  // a new light: picking "A gamepad button" shows at once and waits for the button (it used to fall back to "Nothing" until a light went on)
+  // a new light: picking "A gamepad button" stays selected, listens to nothing yet, and the button number can be typed straight away
   await ev(`[...document.querySelectorAll('.light-card + div button, .settings-content button')].find((b) => b.textContent === 'Add a light').click()`);
   await sleep(500);
-  const picked = await ev(`(() => { const card = [...document.querySelectorAll('.light-card')].pop(); const sel = [...card.querySelectorAll('select')].find((x) => [...x.options].some((o) => o.value === 'gamepad')); sel.value = 'gamepad'; sel.dispatchEvent(new Event('change')); return 1; })()`);
+  const lastCard = `[...document.querySelectorAll('.light-card')].pop()`;
+  await ev(`(() => { const card = ${lastCard}; const sel = [...card.querySelectorAll('select')].find((x) => [...x.options].some((o) => o.value === 'gamepad')); sel.value = 'gamepad'; sel.dispatchEvent(new Event('change')); return 1; })()`);
   await sleep(500);
-  check('a new light: "A gamepad button" stays selected and waits for the button', (await ev(`[...[...document.querySelectorAll('.light-card')].pop().querySelectorAll('select')].some((x) => x.value === 'gamepad')`)) && (await ev('GC.lights.isLearning()')) === 'pad' && picked === 1);
+  check('a new light: "A gamepad button" stays selected, it is not listening, and the Choose button and the number box are there', (await ev(`[...${lastCard}.querySelectorAll('select')].some((x) => x.value === 'gamepad')`)) && !(await ev('GC.lights.isLearning()')) && (await ev(`!!${lastCard}.querySelector('input[type=number]') && [...${lastCard}.querySelectorAll('button')].some((b) => b.textContent === 'Choose')`)));
+  await ev(`(() => { const n = ${lastCard}.querySelector('input[type=number]'); n.value = '6'; n.dispatchEvent(new Event('change')); })()`);
+  await sleep(500);
+  check('…typing the number is enough: button 6 is saved as its source', (await ev('JSON.stringify(GC.state.settings.lights.items.at(-1).source)')).includes('"button":5'), await ev('JSON.stringify(GC.state.settings.lights.items.at(-1).source)'));
+  await ev(`[...${lastCard}.querySelectorAll('button')].find((b) => b.textContent === 'Choose').click()`);
+  await sleep(300);
   await ev('__press(7, true)');
   await sleep(400);
-  check('…and the first button pressed is saved as its source', (await ev('JSON.stringify(GC.state.settings.lights.items.at(-1).source)')).includes('"button":7'), await ev('JSON.stringify(GC.state.settings.lights.items.at(-1).source)'));
+  check('…and Choose + a button press still works', (await ev('JSON.stringify(GC.state.settings.lights.items.at(-1).source)')).includes('"button":7'), await ev('JSON.stringify(GC.state.settings.lights.items.at(-1).source)'));
   await ev('__press(7, false)');
   check('texts are shown as they are typed (no forced capitals), on and off', await ev(`[...document.querySelectorAll('#lightsPanel .light')].every((e) => getComputedStyle(e).textTransform === 'none')`));
 
@@ -149,7 +155,110 @@ try {
   // an imported file with lights is checked like everything else
   const kept = await ev(`GC.settingsUI.save({ lights: { items: [{ label: 'x'.repeat(100), color: 'neon', icon: 'rocket', source: { type: 'gamepad', button: 999 } }] } }).then((p) => JSON.stringify(GC.state.settings.lights.items[0]))`);
   const it = JSON.parse(kept);
-  check('a bad light is cleaned by the main process', it.label.length === 24 && it.color === 'red' && it.icon === 'none' && it.source.type === 'none', kept);
+  check('a bad light is cleaned by the main process', it.label.length === 48 && it.color === 'red' && it.icon === 'none' && it.source.type === 'none', kept);
+  // ---- layout: many lights, odd window sizes, steady tiles (Paul's second round) ----
+  const size = async (w, h) => { await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(500); };
+  const nine = ['ON AIR', 'Mic Live', 'Phone Line 1', 'Phone Line 2', 'Doorbell', 'hello', 'xxxx', 'yyyy', 'zzzz'].map((label, i) => ({ id: `n${i}`, label, offLabel: i === 0 ? 'Welcome to Studio 1 (it is safe to talk!)' : '', icon: i === 5 ? 'none' : ['dot', 'mic', 'phone', 'phone', 'bell', 'none', 'dot', 'dot', 'dot'][i], color: i === 5 ? 'blue' : 'red', source: { type: 'gamepad', pad: '', button: i } }));
+  await ev('__press(0, false); __press(1, false); __press(2, false); __press(3, false)');
+  const fits = () => ev(`(() => { const p = document.getElementById('lightsPanel'); const r = p.getBoundingClientRect(); const px = parseFloat(p.style.fontSize); return JSON.stringify({ fits: p.scrollHeight <= p.clientHeight + 1, min: px <= 11.01, h: Math.round(r.height), top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight, px: Math.round(px) }); })()`).then(JSON.parse);
+  const rects = () => ev(`JSON.stringify([...document.querySelectorAll('#lightsPanel .light')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height), Math.round(r.width)]; }))`);
+  for (const layout of ['beside', 'below', 'only']) {
+    await lights({ enabled: true, layout, items: nine });
+    for (const [w, h] of [[1280, 720], [820, 800], [1000, 520], [800, 480]]) {
+      await size(w, h);
+      const f = await fits();
+      check(`${layout} ${w}x${h}, nine lights: all fit (text shrinks, nothing cropped)`, f.fits || f.min, JSON.stringify(f));
+      if (layout === 'beside' && h === 800) {
+        const tall = await ev(`JSON.stringify({ rows: getComputedStyle(document.getElementById('stage')).gridTemplateRows.split(' ').length, dial: document.getElementById('dial').getBoundingClientRect().bottom, panelTop: document.getElementById('lightsPanel').getBoundingClientRect().top, stageBottom: document.getElementById('stage').getBoundingClientRect().bottom, panelBottom: document.getElementById('lightsPanel').getBoundingClientRect().bottom })`).then(JSON.parse);
+        check('beside, tall window: the lights go under the dial and use the room (no empty half)', tall.rows === 2 && tall.panelTop >= tall.dial - 2 && tall.panelBottom >= tall.stageBottom - 2, JSON.stringify(tall));
+      }
+    }
+    await size(1280, 720);
+    const before = await rects();
+    await ev('__press(0, true); __press(1, true)');
+    await sleep(300);
+    check(`${layout}: switching lights on and off moves nothing and changes no size`, (await rects()) === before, `${before} -> ${await rects()}`);
+    await ev('__press(0, false); __press(1, false)');
+    await sleep(200);
+  }
+  await lights({ enabled: true, layout: 'beside', items: nine.slice(0, 3) });
+  await size(1000, 700);
+  await ev(`GC.settingsUI.save({ airMode: 'rec' }).then(() => 1)`);
+  await size(820, 800);
+  check('REC on a tall window: the timer area takes the whole height (one row)', (await ev(`getComputedStyle(document.getElementById('stage')).gridTemplateRows.split(' ').length`)) === 1);
+  await ev(`GC.settingsUI.save({ airMode: 'onair' }).then(() => 1)`);
+  await size(800, 480);
+  check('a narrow window keeps the settings and full-screen buttons in view', await ev(`(() => { const a = document.getElementById('btnSettings').getBoundingClientRect(); const b = document.getElementById('btnFullscreen').getBoundingClientRect(); return a.left >= 0 && b.right <= innerWidth + 0.5 && a.width > 0 && b.width > 0; })()`));
+  check('the ON AIR box on the dial is shown by default', await ev(`getComputedStyle(document.getElementById('clockBadge')).display !== 'none'`));
+  await ev(`GC.settingsUI.save({ airBadge: false }).then(() => 1)`);
+  check('…and can be switched off in Settings → General', (await ev(`getComputedStyle(document.getElementById('clockBadge')).display`)) === 'none' && (await ev('GC.state.settings.airBadge')) === false);
+  await ev(`GC.settingsUI.save({ airBadge: true }).then(() => 1)`);
+  await send('Emulation.clearDeviceMetricsOverride');
+
+  // ---- size, outline, fixed text, flashing, hold, order, line of its own (Paul's wish list) ----
+  await size(1280, 720);
+  await lights({ enabled: true, layout: 'beside', items: [
+    { id: 'w', label: 'Studio', offLabel: '', width: 'full', box: false, color: 'green', source: { type: 'none' } },
+    { id: 'm', label: 'Mic Live', icon: 'mic', color: 'red', size: 'double', source: { type: 'gamepad', pad: '', button: 1 } },
+    { id: 'p', label: 'Phone 1', icon: 'phone', color: 'green', flash: 'fast', source: { type: 'gamepad', pad: '', button: 2 } },
+    { id: 'd', label: 'Door', icon: 'bell', color: 'amber', hold: 2, source: { type: 'gamepad', pad: '', button: 3 } },
+    { id: 'b', label: '', box: false, source: { type: 'none' } },
+    { id: 'n', label: 'Phone 2', icon: 'phone', color: 'green', box: false, source: { type: 'gamepad', pad: '', button: 4 } }
+  ] });
+  await sleep(500);
+  const geo = () => ev(`JSON.stringify([...document.querySelectorAll('#lightsPanel .light')].map((e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return { h: Math.round(r.height), w: Math.round(r.width), x: Math.round(r.left), cls: e.className, border: c.borderTopColor, op: c.opacity }; }))`).then(JSON.parse);
+  let g = await geo();
+  const panelW = await ev(`Math.round(document.getElementById('lightsPanel').getBoundingClientRect().width)`);
+  check('a light with width "full" is on a line of its own, across the whole panel', g[0].w > panelW * 0.85 && g[1].x !== g[0].x + 0 || g[0].w > panelW * 0.85, JSON.stringify(g[0]));
+  check('a light of double height is about twice as tall as the smallest light', g[1].h > Math.min(...g.map((x) => x.h).filter((v) => v > 20)) * 1.7, JSON.stringify(g.map((x) => x.h)));
+  check('a fixed text is at full brightness, not dimmed', g[0].op === '1', g[0].op);
+  check('outline off: no visible border while off; outline on: a border', /0, 0, 0, 0\)|transparent/.test(g[5].border) && !/0, 0, 0, 0\)/.test(g[2].border), `${g[5].border} / ${g[2].border}`);
+  check('an empty light without outline is an invisible space (nothing visible, but it keeps its place)', g[4].h > 20 && g[4].op !== '0' && /lt-off|off/.test(g[4].cls), JSON.stringify(g[4]));
+  await ev('__press(2, true)');
+  await sleep(250);
+  check('flashing: a light set to flash while on carries the flashing class', (await geo())[2].cls.includes('lt-flash-fast'));
+  await ev('__press(2, false); __press(3, true)');
+  await sleep(250);
+  await ev('__press(3, false)');
+  await sleep(500);
+  check('hold time: the door light is still on 0.5 s after a brief press', (await geo())[3].cls.includes(' on'), (await geo())[3].cls);
+  await sleep(2200);
+  check('…and is off once the hold time (2 s) has passed', !(await geo())[3].cls.includes(' on'), (await geo())[3].cls);
+  // order: the second light moves up (Settings → Lights, "Move up"), and the first one cannot go further up
+  await ev('GC.settingsUI.open("lights")');
+  await sleep(500);
+  check('Settings → Lights: the first light has no "Move up", each card has the new options', (await ev(`(() => { const c = document.querySelectorAll('.light-card'); const up = (i) => [...c[i].querySelectorAll('button')].find((b) => b.textContent.includes('Move up')); return up(0).disabled && !up(1).disabled && [...c[1].querySelectorAll('.field-label')].some((l) => l.textContent === 'Size'); })()`)));
+  await ev(`[...document.querySelectorAll('.light-card')[1].querySelectorAll('button')].find((b) => b.textContent.includes('Move up')).click()`);
+  await sleep(500);
+  check('Move up: Mic Live is now the first light', (await ev('GC.state.settings.lights.items.map((x) => x.id).join()')) === 'm,w,p,d,b,n', await ev('GC.state.settings.lights.items.map((x) => x.id).join()'));
+  await ev('GC.settingsUI.close && GC.settingsUI.close()').catch(() => 0);
+  // ---- latching lights, details, text size and font ----
+  await ev('document.getElementById("settingsContent") && GC.settingsUI.isOpen() && GC.settingsUI.close && GC.settingsUI.close()').catch(() => 0);
+  await lights({ enabled: true, layout: 'below', items: [
+    { id: 't', label: 'Toggle', color: 'green', source: { type: 'gamepad', pad: '', button: 0, mode: 'toggle' } },
+    { id: 'u', label: 'Two', color: 'red', source: { type: 'gamepad', pad: '', button: 1, mode: 'two', offButton: 2 } },
+    { id: 'i', label: 'studio@example.org', icon: 'mail', scale: 'small', font: 'mono', source: { type: 'none' } },
+    { id: 'j', label: '01234 567890', icon: 'phone', scale: 'huge', font: 'text', source: { type: 'none' } }
+  ] });
+  await sleep(500);
+  const st = () => ev(`JSON.stringify([...document.querySelectorAll('#lightsPanel .light')].map((e) => ({ on: e.classList.contains('on'), cls: e.className, fs: parseFloat(getComputedStyle(e).fontSize), ff: getComputedStyle(e).fontFamily, icon: !!e.querySelector('.lt-icon') })))`).then(JSON.parse);
+  const tap = async (n) => { await ev(`__press(${n}, true)`); await sleep(200); await ev(`__press(${n}, false)`); await sleep(200); };
+  let q = await st();
+  check('latching lights start off', !q[0].on && !q[1].on);
+  await tap(0);
+  check('toggle: a brief press switches the light on and it stays on', (await st())[0].on);
+  await tap(0);
+  check('toggle: the next press switches it off', !(await st())[0].on);
+  await tap(1);
+  check('two buttons: the first switches on and stays on', (await st())[1].on);
+  await tap(1);
+  check('two buttons: pressing the first again changes nothing', (await st())[1].on);
+  await tap(2);
+  check('two buttons: the other one switches off', !(await st())[1].on);
+  q = await st();
+  check('a detail: small mono text with an envelope, and a very large plain one, are different sizes and fonts', q[2].fs < q[3].fs * 0.6 && q[2].icon && /lt-f-mono/.test(q[2].cls) && /lt-f-text/.test(q[3].cls) && q[2].ff !== q[3].ff, JSON.stringify(q.slice(2)));
+  check('a fixed detail is shown in full (not cut at 24 characters)', (await ev(`[...document.querySelectorAll('#lightsPanel .lt-now')].some((e) => e.textContent === 'studio@example.org')`)));
+
   check('no errors at all in the page', !errors.length, errors.join(' | '));
 } catch (err) {
   console.log('FAIL', err.message);

@@ -22,6 +22,7 @@
     GC.lights?.configure(s);
     paintBrand(s);
     document.body.classList.toggle('clock-only', !!s.clockOnly);
+    document.body.classList.toggle('no-air-badge', s.airBadge === false);
     paintMode(s.airMode);
     lastSecond = -1;
     tick();

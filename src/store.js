@@ -16,6 +16,8 @@ const store = new Store({
     // kept apart from the settings on purpose: not part of a backup, not reset by an import
     updateState: { skipVersion: '', remindUntil: 0, lastCheck: null },
     lastSeenVersion: '',
+    // the folder of the last file chosen for an export or an import (the same for all of them), so the dialogs start where you were
+    lastFolder: '',
     // the step each talk-timer program is at: { <programId>: index }. Runtime state, not part of the settings or of a backup.
     talkProgramIndex: {}
   }
@@ -69,6 +71,8 @@ export function setUpdateState(patch) {
   return getUpdateState();
 }
 
+export const getLastFolder = () => store.get('lastFolder');
+export const setLastFolder = (dir) => store.set('lastFolder', String(dir || ''));
 export const getLastSeenVersion = () => store.get('lastSeenVersion');
 export const setLastSeenVersion = (v) => store.set('lastSeenVersion', String(v || ''));
 

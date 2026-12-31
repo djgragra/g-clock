@@ -93,6 +93,11 @@ jobs:
             name: linux
             command: npm run dist:linux
             artifact: release/*.AppImage
+          # Linux on ARM (Raspberry Pi 4 / 5 with a 64-bit system). Free on public repositories; the file name carries the architecture.
+          - os: ubuntu-24.04-arm
+            name: linux-arm64
+            command: npx electron-builder --linux --arm64 -c.linux.artifactName='G-Clock-${version}-arm64.${ext}'
+            artifact: release/*.AppImage
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

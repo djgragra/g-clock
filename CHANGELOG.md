@@ -1,5 +1,30 @@
 # Changelog
 
+## 26.12.2 — 2026-12-09
+
+- **Studio lights, fixes after more tests:**
+  - **Big text on a small window.** With the text size "fill the box" and the lights below or beside the dial in a small window, the rows were squeezed lower than their text, so the big words ran over the next lights and the dial. A row is now never lower than its text (the lights scroll if they do not all fit).
+  - **Many lights, any window size.** The text of the lights now gets smaller when there are many of them for the room they have, so none is cut at the top or the bottom (it used to crop the first and the last); if even the smallest size does not fit, the lights scroll. With a window that is tall, the lights beside the dial now go **under the dial** and use the room, instead of leaving half of the window empty. The same empty half in **REC**, in **Clock only** and in **lights only** on a tall window is gone too.
+  - **Lights no longer jump.** A light is as big as the longer of its two texts, so switching a light on or off no longer moves the others by a pixel, nor makes a row taller when a long text wraps (in the lights below the dial the clock no longer changes size either).
+  - **A new light**: after picking "A gamepad button" you can type the button number straight away, or press *Choose*; before, you had to press a button of the gamepad first.
+- **New for each light** (asked for by a user): **double height** (for the light that matters most, such as Mic Live; beside and below the dial: with *lights only* all rows have the same height), **a line of its own** across the whole width, **outline while off** yes or no (no outline and no text is an invisible space that keeps the lights in line), **flashing** while on (slow or fast, and never when the system asks for reduced motion), **stay on for N seconds** after a brief contact such as a door bell, and **Move up / Move down** to change the order.
+- **Text size and font for each light** (small to very large; the app font, plain text or monospaced digits), and **details to show** such as a phone number, an e-mail address or a postcode: a light that follows nothing now has room for 48 characters and four new icons (envelope, speech bubble, place, information).
+- **Latching lights** for a push button or a macro key that gives only a brief press: *each press switches on / off*, or *one button on, another off*. The light starts off every time G-Clock starts.
+- **A fixed text** (a light that follows nothing) and a text for "off" are now shown at full brightness, as if on; before, a fixed text without a text for "off" looked dimmed.
+- **ON AIR box on the dial**: *Settings → General → ON AIR box on the dial* switches it off. It shows the mode of the app (ON AIR / REC), not whether the studio is really on air, which is confusing next to a light of your own.
+- **Narrow window**: the settings and full-screen buttons always stay in view; the date, the name and the shortcut buttons give way first.
+- **A light can follow a key** (asked for by a user with macro keyboards): *A key of the keyboard*, with *each press switches on / off*, *one key on, another off*, *on for a few seconds after a press* or *on while the key is held down*. It works from any program, even with G-Clock behind other windows, with function keys (a macro keyboard programmed to send F13 to F24 disturbs nothing), numpad keys or keys with Ctrl/Alt; a plain letter works only while G-Clock is in front. A held key repeats its press: a light that switches at each press switches only once for a held key (it flickered in an earlier preview), and a fourth mode, **on while the key is held down**, follows the repeats (a brief tap keeps the light on for about a second; a held key keeps it on until a moment after you let go). If the system refuses a key, the settings say so.
+- **Settings → Lights is simpler to read:** each light shows the usual things (text, icon, colour, what it follows) and keeps everything else (text when off, icon and colour when off, text size and font, height, line of its own, outline, flashing, stay on for N seconds) in **More options**, closed at first. Nothing changes for the lights you already have.
+- **Fixed after more tests:** choosing *one button on, another off* now stays chosen (the light went back to *each press switches* until a second button was typed: the second button is now filled in with the next number, and for a key the second key is asked for at once). A fixed text or a text for "off" no longer hides the icon: there is a new **Icon while off** (the same, another one, or none), so one text can have an icon while on and none while off.
+- **Text size "Fill the box"**: the text is as large as its box allows. With *lights only* every light has its share of the screen (a double-height light has two shares when all lights have a line of their own); beside or below the dial the width is the limit.
+- **LED clock fixed:** the LED at the top is second 0, so it is lit from the start of the minute (at :52, 53 LEDs are on; before, one was missing). Counting down, 60 are on at :00 and 1 at :59.
+- **Fill the box** uses the whole box on a large screen too (it stopped at a fixed size, and kept a margin that grew with the text).
+- **Export and import of the settings, the programs and the report** now start in the same folder, and remember the one you used last (the first time: Documents).
+- **LED clock** (Settings → General → Dial style): a ring of 60 LEDs for the seconds, hours and minutes in the middle, the seconds as a number, every fifth LED in a colour of its own. Colours of the LEDs, the markers and the digits are yours to choose, and the ring can fill up or empty as the seconds pass. The studio dial stays the default.
+- **Linux on ARM** (for a Raspberry Pi 4 or 5 with a 64-bit system): a second AppImage, `G-Clock-<version>-arm64.AppImage`, and the update notice picks the right file. Built by the release, **not yet tried on real hardware**.
+- Thanks to Paul, for the careful testing.
+- Tests: 165 unit tests, plus the end-to-end run on the real app, now also with nine lights in three layouts and four window sizes, steady tiles, a tall REC window and a narrow header.
+
 ## 26.12.1 — 2026-12-08
 
 - **Studio lights** (Settings → Lights, **off by default**): lights on the Dashboard that follow a signal from the studio, such as ON AIR, Mic Live, phone lines or a door bell. Each light has a text, an optional **text shown while it is off** (for example "Welcome to Studio 1"), an icon, a colour (nine to choose from, and optionally another colour while the light is off), and one thing to follow: a **button of a gamepad** or of a USB "joystick buttons" interface (Windows shows these as a game controller; press *Choose*, then the button, or type the button number), a **MIDI note or controller**, the **MicTime audio level**, or nothing (a fixed message). A contact that is closed while the light must be off can be inverted. Up to 12 lights; the brightness of a light that is off is yours to set, so the screen shows which lights exist.
@@ -9,7 +34,7 @@
 - Light texts are shown exactly as you type them, in capitals or not.
 - The Settings page shows the live on / off state of each light, since it covers the lights while you test.
 - Thanks to Paul, who suggested the lights and described how his studio uses them.
-- Tests: 157 unit tests, plus an end-to-end run on the real app with a simulated gamepad and MIDI input (`dev/e2e-lights.mjs`). A real gamepad or interface was not tried.
+- Tests: 159 unit tests, plus an end-to-end run on the real app with a simulated gamepad and MIDI input (`dev/e2e-lights.mjs`). A real gamepad or interface was not tried.
 
 ## 26.10.6 — 2026-10-24
 
